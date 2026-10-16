@@ -45,7 +45,7 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
               ${leftIcon ? 'pl-10' : ''}
               ${rightIcon ? 'pr-10' : ''}
               ${error
-                                ? 'border-red-500 focus:border-red-500 focus:ring-red-200'
+                                ? 'border-status-critical focus:border-status-critical focus:ring-status-critical/25'
                                 : 'border-slate-300 focus:border-primary'
                             }
               ${className}
@@ -62,7 +62,7 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
                     )}
                 </div>
                 {error && (
-                    <p className="mt-1 text-sm text-red-500 animate-fadeIn">{error}</p>
+                    <p className="mt-1 text-sm text-status-critical animate-fadeIn">{error}</p>
                 )}
                 {helperText && !error && (
                     <p className="mt-1 text-sm text-slate-500">{helperText}</p>

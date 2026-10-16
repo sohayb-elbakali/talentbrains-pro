@@ -33,10 +33,10 @@ export default function ModernJobCard({
 
     const getStatusColor = (status: string) => {
         const colors: any = {
-            active: "bg-green-500",
-            draft: "bg-amber-500",
+            active: "bg-status-positive",
+            draft: "bg-status-caution",
             closed: "bg-slate-500",
-            archived: "bg-red-500",
+            archived: "bg-status-critical",
         };
         return colors[status] || "bg-blue-500";
     };
@@ -104,8 +104,8 @@ export default function ModernJobCard({
                             </div>
                         )}
                         {formatSalary() && (
-                            <div className="flex items-center gap-2 text-sm font-semibold text-green-700">
-                                <DollarSign className="h-4 w-4 text-green-600 flex-shrink-0" />
+                            <div className="flex items-center gap-2 text-sm font-semibold text-status-positive">
+                                <DollarSign className="h-4 w-4 text-status-positive flex-shrink-0" />
                                 <span>{formatSalary()}</span>
                             </div>
                         )}

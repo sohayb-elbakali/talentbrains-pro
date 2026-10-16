@@ -155,8 +155,8 @@ const CompanyJobsPage: React.FC = () => {
     return (
       <div className="min-h-[70vh] flex items-center justify-center bg-white">
         <div className="text-center p-8 max-w-md">
-          <div className="w-16 h-16 bg-gradient-to-br from-amber-100 to-orange-100 rounded-full flex items-center justify-center mx-auto mb-4">
-            <WifiX size={32} className="text-amber-600" weight="duotone" />
+          <div className="w-16 h-16 bg-status-caution-tint rounded-full flex items-center justify-center mx-auto mb-4">
+            <WifiX size={32} className="text-status-caution" weight="duotone" />
           </div>
           <h2 className="text-xl font-bold text-slate-900 mb-2">
             {!isOnline ? "You're Offline" : 'Error Loading Jobs'}
@@ -244,10 +244,10 @@ const CompanyJobsPage: React.FC = () => {
                 className="bg-white rounded-2xl shadow-sm border border-slate-200 hover:shadow-xl hover:shadow-primary/5 hover:border-primary/50 hover:-translate-y-1 transition-all duration-300 ease-out overflow-hidden group"
               >
                 {/* Status Bar */}
-                <div className={`h-1 ${job.status === 'active' ? 'bg-green-500' :
-                  job.status === 'paused' ? 'bg-orange-500' :
+                <div className={`h-1 ${job.status === 'active' ? 'bg-status-positive' :
+                  job.status === 'paused' ? 'bg-status-caution' :
                     job.status === 'draft' ? 'bg-slate-400' :
-                      'bg-red-500'
+                      'bg-status-critical'
                   }`}></div>
 
                 <div className="p-6">
@@ -268,10 +268,10 @@ const CompanyJobsPage: React.FC = () => {
                             {job.title}
                           </h3>
                           <div className="flex flex-wrap items-center gap-3 text-sm text-slate-600">
-                            <span className={`px-3 py-1 rounded-lg text-xs font-semibold ${job.status === 'active' ? 'bg-green-100 text-green-700 border border-green-200' :
-                              job.status === 'paused' ? 'bg-orange-100 text-orange-700 border border-orange-200' :
+                            <span className={`px-3 py-1 rounded-lg text-xs font-semibold ${job.status === 'active' ? 'bg-status-positive-tint text-status-positive border border-status-positive/25' :
+                              job.status === 'paused' ? 'bg-status-caution-tint text-status-caution border border-status-caution/25' :
                                 job.status === 'draft' ? 'bg-slate-100 text-slate-700 border border-slate-200' :
-                                  'bg-red-100 text-red-700 border border-red-200'
+                                  'bg-status-critical-tint text-status-critical border border-status-critical/25'
                               }`}>
                               {job.status}
                             </span>
@@ -290,7 +290,7 @@ const CompanyJobsPage: React.FC = () => {
                           </div>
                           {(job.salary_min || job.salary_max) && (
                             <div className="mt-3 flex items-center gap-2">
-                              <CurrencyDollar size={20} weight="regular" className="text-green-600" />
+                              <CurrencyDollar size={20} weight="regular" className="text-status-positive" />
                               <span className="text-lg font-bold text-slate-900">
                                 ${job.salary_min?.toLocaleString() || '0'} - ${job.salary_max?.toLocaleString() || '0'}
                               </span>
@@ -320,7 +320,7 @@ const CompanyJobsPage: React.FC = () => {
                       <button
                         onClick={() => openDeleteModal(job)}
                         disabled={isDeleting}
-                        className="flex items-center gap-2 px-4 py-2 bg-white text-red-600 rounded-lg font-medium hover:bg-red-50 transition-colors border border-red-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="flex items-center gap-2 px-4 py-2 bg-white text-status-critical rounded-lg font-medium hover:bg-status-critical-tint transition-colors border border-status-critical/25 disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         <Trash size={16} weight="regular" />
                         Delete

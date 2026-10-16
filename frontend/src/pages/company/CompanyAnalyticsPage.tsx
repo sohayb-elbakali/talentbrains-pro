@@ -227,8 +227,8 @@ const CompanyAnalyticsPage = () => {
             label: 'Active Jobs',
             value: analytics.activeJobs,
             icon: Briefcase,
-            color: 'bg-green-500',
-            bgColor: 'bg-green-50',
+            color: 'bg-status-positive',
+            bgColor: 'bg-status-positive-tint',
             trend: null,
             trendUp: null,
         },
@@ -236,8 +236,8 @@ const CompanyAnalyticsPage = () => {
             label: 'Pending Review',
             value: analytics.pendingReview,
             icon: Hourglass,
-            color: 'bg-orange-500',
-            bgColor: 'bg-orange-50',
+            color: 'bg-status-caution',
+            bgColor: 'bg-status-caution-tint',
             trend: null,
             trendUp: null,
         },
@@ -245,8 +245,8 @@ const CompanyAnalyticsPage = () => {
             label: 'Hired',
             value: analytics.hired,
             icon: CheckCircle,
-            color: 'bg-emerald-500',
-            bgColor: 'bg-emerald-50',
+            color: 'bg-status-positive',
+            bgColor: 'bg-status-positive-tint',
             trend: trends.hires,
             trendUp: true,
         },
@@ -315,7 +315,7 @@ const CompanyAnalyticsPage = () => {
                                         <Icon size={24} weight="duotone" className={stat.color.replace('bg-', 'text-')} />
                                     </div>
                                     {stat.trend !== null && (
-                                        <div className={`flex items-center gap-1 text-sm font-medium ${stat.trendUp ? 'text-green-600' : 'text-red-600'
+                                        <div className={`flex items-center gap-1 text-sm font-medium ${stat.trendUp ? 'text-status-positive' : 'text-status-critical'
                                             }`}>
                                             {stat.trendUp ? <ArrowUp size={16} /> : <ArrowDown size={16} />}
                                             {stat.trend}%
@@ -528,32 +528,32 @@ const CompanyAnalyticsPage = () => {
                     className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6"
                 >
                     {/* Average Time to Hire */}
-                    <div className="bg-gradient-to-br from-blue-500 to-blue-600 rounded-2xl p-6 text-white">
+                    <div className="bg-primary rounded-2xl p-6 text-white">
                         <Clock size={32} weight="duotone" className="mb-4 opacity-80" />
                         <p className="text-3xl font-bold">{analytics.avgTimeToHire} days</p>
-                        <p className="text-blue-100 text-sm">Avg. Time to Hire</p>
+                        <p className="text-white/75 text-sm">Avg. Time to Hire</p>
                     </div>
 
                     {/* Profile Views */}
-                    <div className="bg-gradient-to-br from-purple-500 to-purple-600 rounded-2xl p-6 text-white">
+                    <div className="bg-primary rounded-2xl p-6 text-white">
                         <Eye size={32} weight="duotone" className="mb-4 opacity-80" />
                         <p className="text-3xl font-bold">{analytics.profileViews}</p>
-                        <p className="text-purple-100 text-sm">Company Profile Views</p>
+                        <p className="text-white/70 text-sm">Company Profile Views</p>
                     </div>
 
                     {/* Conversion Rate */}
-                    <div className="bg-gradient-to-br from-emerald-500 to-emerald-600 rounded-2xl p-6 text-white">
+                    <div className="bg-status-positive rounded-2xl p-6 text-white">
                         <TrendUp size={32} weight="duotone" className="mb-4 opacity-80" />
                         <p className="text-3xl font-bold">
                             {analytics.totalApplications > 0
                                 ? ((analytics.hired / analytics.totalApplications) * 100).toFixed(1)
                                 : 0}%
                         </p>
-                        <p className="text-emerald-100 text-sm">Hire Rate</p>
+                        <p className="text-white/75 text-sm">Hire Rate</p>
                     </div>
 
                     {/* Rejected */}
-                    <div className="bg-gradient-to-br from-slate-600 to-slate-700 rounded-2xl p-6 text-white">
+                    <div className="bg-slate-800 rounded-2xl p-6 text-white">
                         <XCircle size={32} weight="duotone" className="mb-4 opacity-80" />
                         <p className="text-3xl font-bold">{analytics.rejected}</p>
                         <p className="text-slate-300 text-sm">Rejected Applications</p>

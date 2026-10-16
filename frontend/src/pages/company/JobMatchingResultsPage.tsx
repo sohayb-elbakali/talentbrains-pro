@@ -87,13 +87,13 @@ export const JobMatchingResultsPage = () => {
     return (
       <div className="min-h-screen bg-slate-50 py-8">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="bg-red-50 border border-red-200 rounded-xl p-8 text-center">
-            <p className="text-red-800 text-lg font-semibold">
+          <div className="bg-status-critical-tint border border-status-critical/25 rounded-xl p-8 text-center">
+            <p className="text-status-critical text-lg font-semibold">
               Error loading matches: {error.message}
             </p>
             <button
               onClick={() => navigate(-1)}
-              className="mt-4 px-6 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
+              className="mt-4 px-6 py-2 bg-status-critical text-white rounded-lg hover:brightness-95 transition-colors"
             >
               Go Back
             </button>
@@ -154,19 +154,19 @@ export const JobMatchingResultsPage = () => {
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               <div className="text-center">
                 <p className="text-3xl font-bold text-white">{excellentMatches}</p>
-                <p className="text-blue-100 text-sm">Excellent Matches (80%+)</p>
+                <p className="text-white/75 text-sm">Excellent Matches (80%+)</p>
               </div>
               <div className="text-center">
                 <p className="text-3xl font-bold text-white">{goodMatches}</p>
-                <p className="text-blue-100 text-sm">Good Matches (60-79%)</p>
+                <p className="text-white/75 text-sm">Good Matches (60-79%)</p>
               </div>
               <div className="text-center">
                 <p className="text-3xl font-bold text-white">{avgScore}%</p>
-                <p className="text-blue-100 text-sm">Average Match Score</p>
+                <p className="text-white/75 text-sm">Average Match Score</p>
               </div>
               <div className="text-center">
                 <p className="text-3xl font-bold text-white">{maxSkills}</p>
-                <p className="text-blue-100 text-sm">Max Skills Matched</p>
+                <p className="text-white/75 text-sm">Max Skills Matched</p>
               </div>
             </div>
           </div>

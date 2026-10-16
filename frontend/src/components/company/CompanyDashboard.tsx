@@ -62,8 +62,8 @@ const CompanyDashboard = () => {
     return (
       <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-8">
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-8 text-center max-w-md">
-          <div className="w-16 h-16 bg-gradient-to-br from-amber-100 to-orange-100 rounded-full flex items-center justify-center mx-auto mb-4">
-            <WifiOff size={32} className="text-amber-600" />
+          <div className="w-16 h-16 bg-status-caution-tint rounded-full flex items-center justify-center mx-auto mb-4">
+            <WifiOff size={32} className="text-status-caution" />
           </div>
           <h3 className="text-lg font-semibold text-slate-900 mb-2">
             {!isOnline ? "You're Offline" : 'Unable to Load Dashboard'}
@@ -106,7 +106,7 @@ const CompanyDashboard = () => {
                   className="w-14 h-14 rounded-xl object-cover border-2 border-blue-100 shadow-sm"
                 />
               ) : (
-                <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center text-white font-bold text-xl shadow-lg">
+                <div className="w-14 h-14 rounded-xl bg-primary flex items-center justify-center text-white font-bold text-xl shadow-lg">
                   {companyName?.charAt(0)}
                 </div>
               )}
@@ -156,12 +156,12 @@ const CompanyDashboard = () => {
 
           {/* Total Applicants Card */}
           <Link to="/company/applicants" className="group">
-            <div className="bg-white p-6 rounded-xl border border-slate-200 hover:border-purple-300 transition-colors">
+            <div className="bg-white p-6 rounded-xl border border-slate-200 hover:border-primary/40 transition-colors">
               <div className="flex items-center justify-between mb-4">
-                <div className="p-2.5 bg-purple-50 rounded-lg">
-                  <Users size={20} className="text-purple-600" />
+                <div className="p-2.5 bg-primary/[0.07] rounded-lg">
+                  <Users size={20} className="text-primary" />
                 </div>
-                <div className="text-[10px] font-bold text-purple-600 bg-purple-50 px-2 py-0.5 rounded-full">
+                <div className="text-[10px] font-bold text-primary bg-primary/[0.07] px-2 py-0.5 rounded-full">
                   TOTAL
                 </div>
               </div>
@@ -174,13 +174,13 @@ const CompanyDashboard = () => {
 
           {/* Pending Reviews Card */}
           <Link to="/company/applicants?status=pending" className="group">
-            <div className="bg-white p-6 rounded-xl border border-slate-200 hover:border-amber-300 transition-colors">
+            <div className="bg-white p-6 rounded-xl border border-slate-200 hover:border-status-caution/25 transition-colors">
               <div className="flex items-center justify-between mb-4">
-                <div className="p-2.5 bg-amber-50 rounded-lg">
-                  <Clock size={20} className="text-amber-600" />
+                <div className="p-2.5 bg-status-caution-tint rounded-lg">
+                  <Clock size={20} className="text-status-caution" />
                 </div>
                 {pendingApplicants && pendingApplicants > 0 && (
-                  <div className="text-[10px] font-bold text-white bg-amber-500 px-2 py-0.5 rounded-full">
+                  <div className="text-[10px] font-bold text-white bg-status-caution px-2 py-0.5 rounded-full">
                     NEW
                   </div>
                 )}
@@ -194,12 +194,12 @@ const CompanyDashboard = () => {
 
           {/* AI Matches Card */}
           <Link to="/company/matches" className="group">
-            <div className="bg-white p-6 rounded-xl border border-slate-200 hover:border-emerald-300 transition-colors">
+            <div className="bg-white p-6 rounded-xl border border-slate-200 hover:border-status-positive/25 transition-colors">
               <div className="flex items-center justify-between mb-4">
-                <div className="p-2.5 bg-emerald-50 rounded-lg">
-                  <TrendingUp size={20} className="text-emerald-600" />
+                <div className="p-2.5 bg-status-positive-tint rounded-lg">
+                  <TrendingUp size={20} className="text-status-positive" />
                 </div>
-                <div className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">
+                <div className="text-[10px] font-bold text-status-positive bg-status-positive-tint px-2 py-0.5 rounded-full">
                   AI
                 </div>
               </div>
@@ -225,9 +225,9 @@ const CompanyDashboard = () => {
               </div>
             </Link>
 
-            <Link to="/company/applicants" className="bg-white p-4 rounded-xl border border-slate-200 hover:border-purple-200 transition-colors group flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-purple-50 flex items-center justify-center flex-shrink-0">
-                <Users size={20} className="text-purple-600" />
+            <Link to="/company/applicants" className="bg-white p-4 rounded-xl border border-slate-200 hover:border-primary/20 transition-colors group flex items-center gap-3">
+              <div className="w-10 h-10 rounded-lg bg-primary/[0.07] flex items-center justify-center flex-shrink-0">
+                <Users size={20} className="text-primary" />
               </div>
               <div className="flex-1 min-w-0">
                 <h3 className="font-semibold text-slate-900 text-sm">Review Candidates</h3>
@@ -235,9 +235,9 @@ const CompanyDashboard = () => {
               </div>
             </Link>
 
-            <Link to="/company/analytics" className="bg-white p-4 rounded-xl border border-slate-200 hover:border-emerald-200 transition-colors group flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-emerald-50 flex items-center justify-center flex-shrink-0">
-                <Eye size={20} className="text-emerald-600" />
+            <Link to="/company/analytics" className="bg-white p-4 rounded-xl border border-slate-200 hover:border-status-positive/25 transition-colors group flex items-center gap-3">
+              <div className="w-10 h-10 rounded-lg bg-status-positive-tint flex items-center justify-center flex-shrink-0">
+                <Eye size={20} className="text-status-positive" />
               </div>
               <div className="flex-1 min-w-0">
                 <h3 className="font-semibold text-slate-900 text-sm">View Analytics</h3>
@@ -273,7 +273,7 @@ const CompanyDashboard = () => {
             </div>
           ) : (
             <div className="bg-white p-16 rounded-2xl border-2 border-dashed border-slate-300 text-center hover:border-blue-300 transition-colors">
-              <div className="w-20 h-20 bg-gradient-to-br from-blue-50 to-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
+              <div className="w-20 h-20 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
                 <Briefcase size={36} className="text-blue-500" />
               </div>
               <h3 className="text-xl font-bold text-slate-900 mb-2">

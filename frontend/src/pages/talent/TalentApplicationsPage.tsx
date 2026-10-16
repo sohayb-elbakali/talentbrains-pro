@@ -103,50 +103,22 @@ const TalentApplicationsPage = () => {
     return filtered;
   }, [applications, applicationFilters]);
 
+  /**
+   * One status, one tone from the shared five-tone scale — the same tones the
+   * toasts and the notification panel use. Previously every status invented
+   * its own two-stop gradient (yellow/orange, blue/cyan, green/teal, red/pink),
+   * which made a list of applications read as a color chart rather than a
+   * pipeline. Flat tint + hairline + dot; the hue means urgency, nothing else.
+   */
   const getStatusConfig = (status: Application["status"]) => {
     const configs = {
-      pending: {
-        icon: Clock,
-        class: "bg-gradient-to-r from-yellow-400 to-orange-400 text-white",
-        label: "Pending Review",
-        bgClass: "bg-yellow-50 border-yellow-200"
-      },
-      reviewed: {
-        icon: Eye,
-        class: "bg-gradient-to-r from-blue-400 to-cyan-400 text-white",
-        label: "Reviewed",
-        bgClass: "bg-blue-50 border-blue-200"
-      },
-      interview: {
-        icon: Star,
-        class: "bg-gradient-to-r from-secondary to-secondary-hover text-white",
-        label: "Interview Scheduled",
-        bgClass: "bg-orange-50 border-orange-200"
-      },
-      offer: {
-        icon: CheckCircle,
-        class: "bg-gradient-to-r from-green-400 to-emerald-400 text-white",
-        label: "Offer Received",
-        bgClass: "bg-green-50 border-green-200"
-      },
-      accepted: {
-        icon: CheckCircle,
-        class: "bg-gradient-to-r from-green-500 to-teal-500 text-white",
-        label: "Accepted",
-        bgClass: "bg-green-50 border-green-200"
-      },
-      rejected: {
-        icon: XCircle,
-        class: "bg-gradient-to-r from-red-400 to-pink-400 text-white",
-        label: "Not Selected",
-        bgClass: "bg-red-50 border-red-200"
-      },
-      withdrawn: {
-        icon: XCircle,
-        class: "bg-gradient-to-r from-gray-400 to-gray-500 text-white",
-        label: "Withdrawn",
-        bgClass: "bg-gray-50 border-gray-200"
-      },
+      pending: { icon: Clock, tone: "status-caution", label: "Pending review" },
+      reviewed: { icon: Eye, tone: "status-info", label: "Reviewed" },
+      interview: { icon: Star, tone: "status-caution", label: "Interview scheduled" },
+      offer: { icon: CheckCircle, tone: "status-positive", label: "Offer received" },
+      accepted: { icon: CheckCircle, tone: "status-positive", label: "Accepted" },
+      rejected: { icon: XCircle, tone: "status-critical", label: "Not selected" },
+      withdrawn: { icon: XCircle, tone: "status-neutral", label: "Withdrawn" },
     };
 
     return configs[status] || configs.pending;
@@ -172,14 +144,14 @@ const TalentApplicationsPage = () => {
   };
 
   const stats = [
-    { label: "Total Applications", value: applications.length, color: "from-primary to-primary-hover", icon: TrendingUp },
-    { label: "Pending", value: applications.filter((a: Application) => a.status === "pending").length, color: "from-yellow-500 to-orange-500", icon: Clock },
-    { label: "Interviews", value: applications.filter((a: Application) => a.status === "interview").length, color: "from-secondary to-secondary-hover", icon: Calendar },
-    { label: "Offers", value: applications.filter((a: Application) => ["offer", "accepted"].includes(a.status)).length, color: "from-green-500 to-emerald-500", icon: CheckCircle },
+    { label: "Total", value: applications.length, tone: "status-info", icon: TrendingUp },
+    { label: "Pending", value: applications.filter((a: Application) => a.status === "pending").length, tone: "status-caution", icon: Clock },
+    { label: "Interviews", value: applications.filter((a: Application) => a.status === "interview").length, tone: "status-info", icon: Calendar },
+    { label: "Offers", value: applications.filter((a: Application) => ["offer", "accepted"].includes(a.status)).length, tone: "status-positive", icon: CheckCircle },
   ];
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-slate-50 p-4 sm:p-6 lg:p-8">
+    <div className="min-h-screen bg-slate-50 p-4 sm:p-6 lg:p-8">
       <div className="max-w-7xl mx-auto">
         <motion.div
           initial={{ opacity: 0, y: -20 }}
@@ -224,12 +196,12 @@ const TalentApplicationsPage = () => {
               <label className="block text-sm font-semibold text-gray-700 mb-3">Filter by Status</label>
               <div className="flex flex-wrap gap-2">
                 {[
-                  { value: 'pending', label: 'Pending', color: 'bg-yellow-100 text-yellow-800 hover:bg-yellow-200' },
+                  { value: 'pending', label: 'Pending', color: 'bg-status-caution-tint text-status-caution hover:bg-status-caution-tint' },
                   { value: 'reviewed', label: 'Reviewed', color: 'bg-blue-100 text-blue-800 hover:bg-blue-200' },
-                  { value: 'interview', label: 'Interview', color: 'bg-orange-100 text-orange-800 hover:bg-orange-200' },
-                  { value: 'offer', label: 'Offer', color: 'bg-green-100 text-green-800 hover:bg-green-200' },
-                  { value: 'accepted', label: 'Accepted', color: 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200' },
-                  { value: 'rejected', label: 'Rejected', color: 'bg-red-100 text-red-800 hover:bg-red-200' },
+                  { value: 'interview', label: 'Interview', color: 'bg-status-caution-tint text-status-caution hover:bg-status-caution-tint' },
+                  { value: 'offer', label: 'Offer', color: 'bg-status-positive-tint text-status-positive hover:bg-status-positive-tint' },
+                  { value: 'accepted', label: 'Accepted', color: 'bg-status-positive-tint text-status-positive hover:bg-status-positive-tint' },
+                  { value: 'rejected', label: 'Rejected', color: 'bg-status-critical-tint text-status-critical hover:bg-status-critical-tint' },
                 ].map((status) => (
                   <button
                     key={status.value}
@@ -297,15 +269,18 @@ const TalentApplicationsPage = () => {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: index * 0.1 }}
-                className="relative overflow-hidden bg-white rounded-2xl shadow-lg border-2 border-gray-100 p-6 hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
+                className={`${stat.tone} group rounded-2xl border border-slate-200 bg-white p-5 elev-1 transition-shadow duration-300 hover:elev-2`}
               >
-                <div className={`absolute top-0 right-0 w-32 h-32 bg-gradient-to-br ${stat.color} opacity-10 rounded-full -mr-16 -mt-16`}></div>
-                <div className="relative">
-                  <div className={`inline-flex p-3 rounded-xl bg-gradient-to-br ${stat.color} mb-4 shadow-lg`}>
-                    <Icon className="h-6 w-6 text-white" />
+                <div className="flex items-start justify-between">
+                  <span className="meta">{stat.label}</span>
+                  <div className="glyph-tile h-7 w-7">
+                    <Icon className="h-[14px] w-[14px]" strokeWidth={2.2} />
                   </div>
-                  <div className="text-3xl font-bold text-gray-900 mb-1">{stat.value}</div>
-                  <div className="text-sm font-medium text-gray-600">{stat.label}</div>
+                </div>
+                {/* The figure is the point of the card, so it gets the mono
+                    face and the full optical weight. */}
+                <div className="num mt-4 text-[34px] font-medium leading-none text-slate-900">
+                  {String(stat.value).padStart(2, "0")}
                 </div>
               </motion.div>
             );
@@ -320,9 +295,9 @@ const TalentApplicationsPage = () => {
             </div>
           </>
         ) : error ? (
-          <div className="bg-white rounded-2xl shadow-lg border-2 border-red-200 p-12 text-center">
-            <XCircle className="h-16 w-16 text-red-400 mx-auto mb-4" />
-            <p className="text-red-600 text-lg">{(error as any)?.message || 'An error occurred'}</p>
+          <div className="bg-white rounded-2xl shadow-lg border-2 border-status-critical/25 p-12 text-center">
+            <XCircle className="h-16 w-16 text-status-critical mx-auto mb-4" />
+            <p className="text-status-critical text-lg">{(error as any)?.message || 'An error occurred'}</p>
           </div>
         ) : filteredApplications.length === 0 ? (
           <div className="bg-white rounded-2xl shadow-lg border-2 border-gray-100 p-12 text-center">
@@ -352,15 +327,14 @@ const TalentApplicationsPage = () => {
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: index * 0.05 }}
-                  className="group relative bg-white rounded-2xl shadow-md border border-gray-200 overflow-hidden hover:shadow-xl hover:shadow-primary/5 hover:border-primary/50 hover:-translate-y-1 transition-all duration-300 ease-out cursor-pointer"
+                  className={`${statusConfig.tone} group relative cursor-pointer overflow-hidden rounded-2xl border border-slate-200 bg-white elev-1 transition-[box-shadow,border-color] duration-300 hover:border-slate-300 hover:elev-2`}
                   onClick={() => navigate(`/jobs/${app.job.id}`)}
                 >
-                  {/* Status Badge */}
-                  <div className="absolute top-3 right-3 z-10 flex flex-col items-center gap-1">
-                    <div className={`p-2 ${statusConfig.class} rounded-full shadow-md`}>
-                      <StatusIcon size={16} />
-                    </div>
-                    <span className="text-xs font-bold text-gray-600 bg-white px-2 py-0.5 rounded-full shadow-sm">
+                  {/* Status reads as one chip in the flow of the card, not a
+                      floating colored puck stacked on a second label. */}
+                  <div className="absolute right-3 top-3 z-10">
+                    <span className="chip">
+                      <StatusIcon size={11} strokeWidth={2.6} />
                       {statusConfig.label}
                     </span>
                   </div>
@@ -368,7 +342,7 @@ const TalentApplicationsPage = () => {
                   <div className="p-5">
                     {/* Company Logo & Job Title */}
                     <div className="flex items-start gap-4 mb-4">
-                      <div className="flex-shrink-0 w-20 h-20 bg-white rounded-2xl border-2 border-slate-200 flex items-center justify-center overflow-hidden p-3 shadow-sm">
+                      <div className="flex-shrink-0 w-16 h-16 bg-white rounded-xl border border-slate-200 flex items-center justify-center overflow-hidden p-2.5">
                         {app.job.companies?.avatar_url ? (
                           <img
                             src={app.job.companies.avatar_url}
@@ -379,35 +353,39 @@ const TalentApplicationsPage = () => {
                           <Briefcase className="h-8 w-8 text-slate-400" />
                         )}
                       </div>
-                      <div className="flex-1 min-w-0 pr-12">
-                        <h3 className="text-lg font-bold text-gray-900 mb-1 line-clamp-2 group-hover:text-primary transition-colors">
+                      <div className="min-w-0 flex-1 pt-6">
+                        <h3 className="display mb-1 line-clamp-2 text-[15px] font-semibold leading-snug text-slate-900 transition-colors group-hover:text-primary">
                           {app.job.title}
                         </h3>
-                        <p className="text-sm text-gray-600 font-medium truncate">{app.job.companies.name}</p>
+                        <p className="truncate text-[12.5px] text-slate-500">{app.job.companies.name}</p>
                       </div>
                     </div>
 
                     {/* Details with Icons */}
                     <div className="space-y-2 mb-4">
                       {app.job.location && (
-                        <div className="flex items-center gap-2 text-sm text-gray-700">
-                          <div className="w-7 h-7 bg-blue-50 rounded-lg flex items-center justify-center flex-shrink-0">
-                            <MapPin className="h-3.5 w-3.5 text-primary" />
+                        <div className="flex items-center gap-2">
+                          <div className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-md bg-slate-100">
+                            <MapPin className="h-3 w-3 text-slate-500" strokeWidth={2.2} />
                           </div>
-                          <span className="truncate">{app.job.location}</span>
+                          <span className="truncate text-[12.5px] text-slate-600">{app.job.location}</span>
                         </div>
                       )}
                       {app.job.salary_min && app.job.salary_max && (
-                        <div className="flex items-center gap-2 text-sm text-gray-700">
-                          <div className="w-7 h-7 bg-green-50 rounded-lg flex items-center justify-center flex-shrink-0">
-                            <DollarSign className="h-3.5 w-3.5 text-green-600" />
+                        <div className="flex items-center gap-2 text-[13px] text-slate-700">
+                          <div className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-md bg-slate-100">
+                            <DollarSign className="h-3 w-3 text-slate-500" strokeWidth={2.2} />
                           </div>
-                          <span className="font-semibold text-green-700">${app.job.salary_min.toLocaleString()} - ${app.job.salary_max.toLocaleString()}</span>
+                          <span className="num text-[12.5px] font-medium text-slate-900">
+                            ${app.job.salary_min.toLocaleString()} &ndash; ${app.job.salary_max.toLocaleString()}
+                          </span>
                         </div>
                       )}
-                      <div className="flex items-center gap-2 text-xs text-gray-500">
-                        <Calendar className="h-3.5 w-3.5" />
-                        <span>Applied {new Date(app.applied_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span>
+                      <div className="flex items-center gap-2 pt-0.5">
+                        <Calendar className="h-3 w-3 text-slate-400" strokeWidth={2.2} />
+                        <span className="meta normal-case">
+                          Applied {new Date(app.applied_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                        </span>
                       </div>
                     </div>
 
@@ -431,11 +409,11 @@ const TalentApplicationsPage = () => {
                             handleWithdraw(app.id, e);
                           }}
                           disabled={withdrawingId === app.id}
-                          className="p-2 bg-red-50 text-red-600 hover:bg-red-100 rounded-xl transition-colors disabled:opacity-50"
+                          className="p-2 bg-status-critical-tint text-status-critical hover:bg-status-critical-tint rounded-xl transition-colors disabled:opacity-50"
                           title="Withdraw application"
                         >
                           {withdrawingId === app.id ? (
-                            <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-red-600"></div>
+                            <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-status-critical"></div>
                           ) : (
                             <X size={16} />
                           )}

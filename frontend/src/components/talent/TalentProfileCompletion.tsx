@@ -55,7 +55,7 @@ const timezoneOptions = [
 
 // Required field label component
 const RequiredLabel = ({ children }: { children: React.ReactNode }) => (
-  <span>{children} <span className="text-red-500">*</span></span>
+  <span>{children} <span className="text-status-critical">*</span></span>
 );
 
 export default function TalentProfileCompletion() {
@@ -281,7 +281,7 @@ export default function TalentProfileCompletion() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-blue-50 py-8 px-4">
+    <div className="min-h-screen bg-slate-50 py-8 px-4">
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -476,7 +476,7 @@ export default function TalentProfileCompletion() {
                 {/* Skills */}
                 <div>
                   <label className="block text-sm font-medium text-slate-700 mb-2">
-                    Skills <span className="text-red-500">*</span>
+                    Skills <span className="text-status-critical">*</span>
                   </label>
                   <div className="bg-slate-50 rounded-xl p-4 border border-slate-200">
                     <SkillsSelector selectedSkills={skills} onChange={(newSkills) => {

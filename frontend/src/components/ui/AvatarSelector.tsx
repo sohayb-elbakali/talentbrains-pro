@@ -48,7 +48,7 @@ export default function AvatarSelector({
   return (
     <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
-        <div className="bg-gradient-to-r from-purple-600 to-blue-600 p-6 rounded-t-2xl">
+        <div className="bg-primary p-6 rounded-t-2xl">
           <div className="flex items-center justify-between">
             <h3 className="text-xl font-bold text-white">
               {isCompany ? "Upload Company Logo" : "Choose Your Avatar"}
@@ -76,8 +76,8 @@ export default function AvatarSelector({
                     type="button"
                     onClick={() => handleSelect(avatar)}
                     className={`relative rounded-full overflow-hidden border-4 transition-all transform hover:scale-110 ${currentAvatar === avatar
-                        ? "border-purple-600 ring-4 ring-purple-200 shadow-lg"
-                        : "border-gray-200 hover:border-purple-400 hover:shadow-md"
+                        ? "border-primary ring-4 ring-primary/20 shadow-lg"
+                        : "border-gray-200 hover:border-primary/40 hover:shadow-md"
                       }`}
                   >
                     <img
@@ -101,12 +101,12 @@ export default function AvatarSelector({
                 value={customUrl}
                 onChange={(e) => setCustomUrl(e.target.value)}
                 placeholder="https://example.com/avatar.jpg"
-                className="flex-1 px-4 py-2 border-2 border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                className="flex-1 px-4 py-2 border-2 border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
               />
               <button
                 type="button"
                 onClick={handleCustomUrl}
-                className="px-6 py-2 bg-gradient-to-r from-purple-600 to-blue-600 text-white rounded-xl font-semibold hover:from-purple-700 hover:to-blue-700 transition-all"
+                className="px-6 py-2 bg-primary text-white rounded-xl font-semibold hover:bg-primary-hover transition-all"
               >
                 Use
               </button>
@@ -114,7 +114,7 @@ export default function AvatarSelector({
           </div>
 
           {currentAvatar && (
-            <div className="flex items-center gap-4 p-4 bg-gradient-to-br from-purple-50 to-blue-50 rounded-xl border-2 border-purple-200">
+            <div className="flex items-center gap-4 p-4 bg-primary/5 rounded-xl border-2 border-primary/20">
               <img
                 src={currentAvatar}
                 alt="Current avatar"

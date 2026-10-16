@@ -26,7 +26,7 @@ interface TalentProfileUpdateModalProps {
 
 // Required field label component
 const RequiredLabel = ({ children }: { children: React.ReactNode }) => (
-  <span>{children} <span className="text-red-500">*</span></span>
+  <span>{children} <span className="text-status-critical">*</span></span>
 );
 
 export default function TalentProfileUpdateModal({
@@ -459,8 +459,8 @@ export default function TalentProfileUpdateModal({
         {/* Compensation */}
         <div className="space-y-5">
           <div className="flex items-center gap-3 pb-3 border-b border-slate-200">
-            <div className="w-9 h-9 bg-emerald-100 rounded-lg flex items-center justify-center">
-              <DollarSign size={18} className="text-emerald-600" />
+            <div className="w-9 h-9 bg-status-positive-tint rounded-lg flex items-center justify-center">
+              <DollarSign size={18} className="text-status-positive" />
             </div>
             <h3 className="text-lg font-semibold text-slate-900">Compensation (Optional)</h3>
           </div>
@@ -513,8 +513,8 @@ export default function TalentProfileUpdateModal({
         {/* Professional Links */}
         <div className="space-y-5">
           <div className="flex items-center gap-3 pb-3 border-b border-slate-200">
-            <div className="w-9 h-9 bg-sky-100 rounded-lg flex items-center justify-center">
-              <Link2 size={18} className="text-sky-600" />
+            <div className="w-9 h-9 bg-status-info-tint rounded-lg flex items-center justify-center">
+              <Link2 size={18} className="text-status-info" />
             </div>
             <h3 className="text-lg font-semibold text-slate-900">Professional Links</h3>
           </div>
@@ -569,8 +569,8 @@ export default function TalentProfileUpdateModal({
         {/* Additional Information */}
         <div className="space-y-5">
           <div className="flex items-center gap-3 pb-3 border-b border-slate-200">
-            <div className="w-9 h-9 bg-violet-100 rounded-lg flex items-center justify-center">
-              <Languages size={18} className="text-violet-600" />
+            <div className="w-9 h-9 bg-primary/10 rounded-lg flex items-center justify-center">
+              <Languages size={18} className="text-primary" />
             </div>
             <h3 className="text-lg font-semibold text-slate-900">Additional Information</h3>
           </div>

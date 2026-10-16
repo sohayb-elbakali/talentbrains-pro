@@ -77,7 +77,7 @@ export default function CompanyProfileView({
         <div className="flex flex-col md:flex-row items-center md:items-start gap-6">
           {/* Logo Display */}
           <div className="relative group">
-            <div className="absolute inset-0 bg-gradient-to-br from-blue-400 to-indigo-400 rounded-2xl blur-lg opacity-30 group-hover:opacity-50 transition-opacity"></div>
+            <div className="absolute inset-0 bg-primary rounded-2xl blur-lg opacity-30 group-hover:opacity-50 transition-opacity"></div>
             <div className="relative">
               <div className="w-32 h-32 rounded-2xl border-4 border-white shadow-2xl overflow-hidden bg-white">
                 <CompanyLogo
@@ -90,7 +90,7 @@ export default function CompanyProfileView({
               {onAvatarEdit && (
                 <button
                   onClick={onAvatarEdit}
-                  className="absolute -bottom-2 -right-2 w-12 h-12 bg-gradient-to-r from-primary to-blue-600 text-white rounded-full flex items-center justify-center shadow-lg hover:from-blue-700 hover:to-blue-800 transition-all transform hover:scale-110 border-4 border-white"
+                  className="absolute -bottom-2 -right-2 w-12 h-12 bg-primary text-white rounded-full flex items-center justify-center shadow-lg hover:bg-primary-hover transition-all transform hover:scale-110 border-4 border-white"
                   title="Upload Company Logo"
                 >
                   <Camera className="w-5 h-5" />
@@ -119,8 +119,8 @@ export default function CompanyProfileView({
               )}
             </div>
             {!profile?.avatar_url && (
-              <div className="mt-4 p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
-                <p className="text-sm text-yellow-800 flex items-center gap-2">
+              <div className="mt-4 p-3 bg-status-caution-tint border border-status-caution/25 rounded-lg">
+                <p className="text-sm text-status-caution flex items-center gap-2">
                   <span className="text-lg">💡</span>
                   <span>Upload your company logo to make your job postings stand out!</span>
                 </p>
@@ -167,7 +167,7 @@ export default function CompanyProfileView({
                       href={company.website}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-purple-600 hover:text-purple-800 underline"
+                      className="text-primary hover:text-primary underline"
                     >
                       {company.website}
                     </a>
@@ -224,8 +224,8 @@ export default function CompanyProfileView({
           <ProfileField label="Verification Status">
             <span
               className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${company.is_verified
-                ? "bg-green-100 text-green-800"
-                : "bg-yellow-100 text-yellow-800"
+                ? "bg-status-positive-tint text-status-positive"
+                : "bg-status-caution-tint text-status-caution"
                 }`}
             >
               {company.is_verified ? "Verified" : "Pending Verification"}

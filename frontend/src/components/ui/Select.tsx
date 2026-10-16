@@ -44,7 +44,7 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>(
               disabled:cursor-not-allowed 
               disabled:opacity-50
               ${error
-                                ? 'border-red-500 focus:border-red-500 focus:ring-red-200'
+                                ? 'border-status-critical focus:border-status-critical focus:ring-status-critical/25'
                                 : 'border-slate-300 focus:border-primary'
                             }
               ${className}
@@ -67,7 +67,7 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>(
                     </div>
                 </div>
                 {error && (
-                    <p className="mt-1 text-sm text-red-500 animate-fadeIn">{error}</p>
+                    <p className="mt-1 text-sm text-status-critical animate-fadeIn">{error}</p>
                 )}
                 {helperText && !error && (
                     <p className="mt-1 text-sm text-slate-500">{helperText}</p>

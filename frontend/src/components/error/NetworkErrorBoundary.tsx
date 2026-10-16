@@ -71,13 +71,13 @@ export default class NetworkErrorBoundary extends Component<Props, State> {
                   transition={{ delay: 0.1, type: 'spring', stiffness: 200 }}
                   className={`${this.state.isNetworkError
                     ? 'bg-blue-100'
-                    : 'bg-red-100'
+                    : 'bg-status-critical-tint'
                     } p-4 rounded-2xl shadow-lg`}
                 >
                   {this.state.isNetworkError ? (
                     <WifiOff className="h-10 w-10 text-primary" />
                   ) : (
-                    <AlertTriangle className="h-10 w-10 text-red-600" />
+                    <AlertTriangle className="h-10 w-10 text-status-critical" />
                   )}
                 </motion.div>
               </div>

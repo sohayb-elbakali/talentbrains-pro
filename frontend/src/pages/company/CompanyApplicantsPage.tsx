@@ -116,9 +116,9 @@ const CompanyApplicantsPage = () => {
     const configs = {
       pending: {
         icon: Clock,
-        class: "bg-orange-100 text-orange-700 border-orange-200",
+        class: "bg-status-caution-tint text-status-caution border-status-caution/25",
         label: "Pending Review",
-        bgClass: "bg-orange-50 border-orange-200"
+        bgClass: "bg-status-caution-tint border-status-caution/25"
       },
       reviewed: {
         icon: Eye,
@@ -128,27 +128,27 @@ const CompanyApplicantsPage = () => {
       },
       interview: {
         icon: Star,
-        class: "bg-orange-100 text-orange-700 border-orange-200",
+        class: "bg-status-caution-tint text-status-caution border-status-caution/25",
         label: "Interview Scheduled",
-        bgClass: "bg-orange-50 border-orange-200"
+        bgClass: "bg-status-caution-tint border-status-caution/25"
       },
       offer: {
         icon: Star,
-        class: "bg-green-100 text-green-700 border-green-200",
+        class: "bg-status-positive-tint text-status-positive border-status-positive/25",
         label: "Offer Extended",
-        bgClass: "bg-green-50 border-green-200"
+        bgClass: "bg-status-positive-tint border-status-positive/25"
       },
       accepted: {
         icon: CheckCircle,
-        class: "bg-green-100 text-green-700 border-green-200",
+        class: "bg-status-positive-tint text-status-positive border-status-positive/25",
         label: "Accepted",
-        bgClass: "bg-green-50 border-green-200"
+        bgClass: "bg-status-positive-tint border-status-positive/25"
       },
       rejected: {
         icon: XCircle,
-        class: "bg-red-100 text-red-700 border-red-200",
+        class: "bg-status-critical-tint text-status-critical border-status-critical/25",
         label: "Rejected",
-        bgClass: "bg-red-50 border-red-200"
+        bgClass: "bg-status-critical-tint border-status-critical/25"
       },
       withdrawn: {
         icon: XCircle,
@@ -163,9 +163,9 @@ const CompanyApplicantsPage = () => {
 
   const stats = [
     { label: "Total Applications", value: applications.length, color: "bg-primary text-white", icon: ChartBar },
-    { label: "Pending Review", value: applications.filter(a => a.status === "pending").length, color: "bg-orange-100 text-orange-700 border border-orange-200", icon: Clock },
+    { label: "Pending Review", value: applications.filter(a => a.status === "pending").length, color: "bg-status-caution-tint text-status-caution border border-status-caution/25", icon: Clock },
     { label: "Interviews", value: applications.filter(a => a.status === "interview").length, color: "bg-blue-100 text-blue-700 border border-blue-200", icon: Calendar },
-    { label: "Offers/Accepted", value: applications.filter(a => ["offer", "accepted"].includes(a.status)).length, color: "bg-green-100 text-green-700 border border-green-200", icon: CheckCircle },
+    { label: "Offers/Accepted", value: applications.filter(a => ["offer", "accepted"].includes(a.status)).length, color: "bg-status-positive-tint text-status-positive border border-status-positive/25", icon: CheckCircle },
   ];
 
   return (
@@ -224,12 +224,12 @@ const CompanyApplicantsPage = () => {
 
             {/* Status Filters with Counts */}
             {[
-              { value: 'pending', label: 'Pending', color: 'bg-orange-500', hoverColor: 'hover:bg-orange-600' },
+              { value: 'pending', label: 'Pending', color: 'bg-status-caution', hoverColor: 'hover:bg-status-caution' },
               { value: 'reviewed', label: 'Reviewed', color: 'bg-blue-500', hoverColor: 'hover:bg-blue-600' },
-              { value: 'interview', label: 'Interview', color: 'bg-orange-500', hoverColor: 'hover:bg-orange-600' },
-              { value: 'offer', label: 'Offer', color: 'bg-green-500', hoverColor: 'hover:bg-green-600' },
-              { value: 'accepted', label: 'Accepted', color: 'bg-green-600', hoverColor: 'hover:bg-green-700' },
-              { value: 'rejected', label: 'Rejected', color: 'bg-red-500', hoverColor: 'hover:bg-red-600' },
+              { value: 'interview', label: 'Interview', color: 'bg-status-caution', hoverColor: 'hover:bg-status-caution' },
+              { value: 'offer', label: 'Offer', color: 'bg-status-positive', hoverColor: 'hover:bg-status-positive' },
+              { value: 'accepted', label: 'Accepted', color: 'bg-status-positive', hoverColor: 'hover:brightness-95' },
+              { value: 'rejected', label: 'Rejected', color: 'bg-status-critical', hoverColor: 'hover:bg-status-critical' },
             ].map((status) => {
               const count = applications.filter(a => a.status === status.value).length;
               const isActive = applicationFilters.status.includes(status.value as any);
@@ -309,9 +309,9 @@ const CompanyApplicantsPage = () => {
             ))}
           </div>
         ) : error ? (
-          <div className="bg-white rounded-2xl shadow-sm border border-red-200 p-12 text-center">
-            <XCircle size={64} weight="regular" className="text-red-400 mx-auto mb-4" />
-            <p className="text-red-600 text-lg">{(error as any)?.message || 'An error occurred'}</p>
+          <div className="bg-white rounded-2xl shadow-sm border border-status-critical/25 p-12 text-center">
+            <XCircle size={64} weight="regular" className="text-status-critical mx-auto mb-4" />
+            <p className="text-status-critical text-lg">{(error as any)?.message || 'An error occurred'}</p>
           </div>
         ) : filteredApplications.length === 0 ? (
           <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-12 text-center">

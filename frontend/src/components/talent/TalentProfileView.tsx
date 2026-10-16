@@ -89,7 +89,7 @@ export default function TalentProfileView({ onEdit, onAvatarEdit }: TalentProfil
           {onEdit && (
             <button
               onClick={onEdit}
-              className="bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700 transition-colors"
+              className="bg-primary text-white px-4 py-2 rounded-lg hover:bg-primary-hover transition-colors"
             >
               Complete Profile
             </button>
@@ -108,7 +108,7 @@ export default function TalentProfileView({ onEdit, onAvatarEdit }: TalentProfil
             <img
               src={profile?.avatar_url || `https://api.dicebear.com/7.x/avataaars/svg?seed=${profile?.full_name}&backgroundColor=b6e3f4,c0aede,d1d4f9`}
               alt={profile?.full_name}
-              className="w-32 h-32 rounded-full object-cover border-4 border-purple-200 shadow-lg"
+              className="w-32 h-32 rounded-full object-cover border-4 border-primary/20 shadow-lg"
               onError={(e) => {
                 const target = e.target as HTMLImageElement;
                 target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(profile?.full_name || 'User')}&background=8B5CF6&color=fff&size=256&bold=true`;
@@ -117,7 +117,7 @@ export default function TalentProfileView({ onEdit, onAvatarEdit }: TalentProfil
             {onAvatarEdit && (
               <button
                 onClick={onAvatarEdit}
-                className="absolute bottom-0 right-0 w-10 h-10 bg-gradient-to-r from-purple-600 to-blue-600 text-white rounded-full flex items-center justify-center shadow-lg hover:from-purple-700 hover:to-blue-700 transition-all transform hover:scale-110"
+                className="absolute bottom-0 right-0 w-10 h-10 bg-primary text-white rounded-full flex items-center justify-center shadow-lg hover:bg-primary-hover transition-all transform hover:scale-110"
                 title="Change Avatar"
               >
                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -129,7 +129,7 @@ export default function TalentProfileView({ onEdit, onAvatarEdit }: TalentProfil
           </div>
           <div className="flex-1">
             <h2 className="text-2xl font-bold text-gray-900 mb-2">{profile?.full_name}</h2>
-            <p className="text-lg text-purple-600 font-semibold mb-2">{talent.title}</p>
+            <p className="text-lg text-primary font-semibold mb-2">{talent.title}</p>
             <p className="text-gray-600">{profile?.email}</p>
           </div>
         </div>
@@ -163,10 +163,10 @@ export default function TalentProfileView({ onEdit, onAvatarEdit }: TalentProfil
             <ProfileField label="Availability Status">
               <span
                 className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${talent.availability_status === "available"
-                  ? "bg-green-100 text-green-800"
+                  ? "bg-status-positive-tint text-status-positive"
                   : talent.availability_status === "open_to_offers"
-                    ? "bg-yellow-100 text-yellow-800"
-                    : "bg-red-100 text-red-800"
+                    ? "bg-status-caution-tint text-status-caution"
+                    : "bg-status-critical-tint text-status-critical"
                   }`}
               >
                 {formatAvailabilityStatus(talent.availability_status)}
@@ -183,13 +183,13 @@ export default function TalentProfileView({ onEdit, onAvatarEdit }: TalentProfil
       <ProfileViewCard title="Skills & Expertise">
         {loadingSkills ? (
           <div className="text-center py-8">
-            <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-purple-600"></div>
+            <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
             <p className="text-gray-500 mt-3 text-sm">Loading skills...</p>
           </div>
         ) : talentSkills.length === 0 ? (
-          <div className="text-center py-12 bg-gradient-to-br from-gray-50 to-blue-50 rounded-xl border-2 border-dashed border-gray-300">
-            <div className="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-br from-purple-100 to-blue-100 rounded-full mb-4">
-              <Star className="h-8 w-8 text-purple-600" />
+          <div className="text-center py-12 bg-slate-50 rounded-xl border-2 border-dashed border-gray-300">
+            <div className="inline-flex items-center justify-center w-16 h-16 bg-primary/10 rounded-full mb-4">
+              <Star className="h-8 w-8 text-primary" />
             </div>
             <h3 className="text-lg font-semibold text-gray-900 mb-2">No Skills Added Yet</h3>
             <p className="text-gray-500">
@@ -202,10 +202,10 @@ export default function TalentProfileView({ onEdit, onAvatarEdit }: TalentProfil
               const level = skill.proficiency_level ?? 3;
               const levelMap: Record<number, { label: string; color: string; bgColor: string }> = {
                 1: { label: "Beginner", color: "text-gray-600", bgColor: "bg-gray-100" },
-                2: { label: "Intermediate", color: "text-green-600", bgColor: "bg-green-50" },
+                2: { label: "Intermediate", color: "text-status-positive", bgColor: "bg-status-positive-tint" },
                 3: { label: "Advanced", color: "text-blue-600", bgColor: "bg-blue-50" },
-                4: { label: "Expert", color: "text-orange-600", bgColor: "bg-orange-50" },
-                5: { label: "Master", color: "text-purple-600", bgColor: "bg-purple-50" },
+                4: { label: "Expert", color: "text-status-caution", bgColor: "bg-status-caution-tint" },
+                5: { label: "Master", color: "text-primary", bgColor: "bg-primary/[0.07]" },
               };
               const levelInfo = levelMap[level] || levelMap[3];
 
@@ -224,7 +224,7 @@ export default function TalentProfileView({ onEdit, onAvatarEdit }: TalentProfil
                     {[1, 2, 3, 4, 5].map((star) => (
                       <svg
                         key={star}
-                        className={`w-5 h-5 ${star <= level ? "text-yellow-400 fill-yellow-400" : "text-gray-300"}`}
+                        className={`w-5 h-5 ${star <= level ? "text-status-caution fill-status-caution" : "text-gray-300"}`}
                         fill={star <= level ? "currentColor" : "none"}
                         stroke="currentColor"
                         viewBox="0 0 24 24"

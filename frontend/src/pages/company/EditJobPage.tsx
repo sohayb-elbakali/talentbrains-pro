@@ -98,11 +98,11 @@ export default function EditJobPage() {
         return (
             <div className="min-h-screen bg-slate-50 flex items-center justify-center">
                 <div className="max-w-md mx-auto p-6">
-                    <div className="bg-red-50 border border-red-200 rounded-xl p-6">
-                        <p className="text-red-800 font-medium">{error}</p>
+                    <div className="bg-status-critical-tint border border-status-critical/25 rounded-xl p-6">
+                        <p className="text-status-critical font-medium">{error}</p>
                         <button
                             onClick={() => navigate("/company/jobs")}
-                            className="mt-4 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
+                            className="mt-4 px-4 py-2 bg-status-critical text-white rounded-lg hover:brightness-95 transition-colors"
                         >
                             Back to Jobs
                         </button>

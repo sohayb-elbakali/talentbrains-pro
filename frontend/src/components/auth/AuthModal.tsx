@@ -210,7 +210,7 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'signin' }: A
                 animate={{ height: 'auto', opacity: 1 }}
                 exit={{ height: 0, opacity: 0 }}
                 transition={{ duration: 0.2 }}
-                className="bg-gradient-to-r from-amber-500 to-orange-500 text-white px-4 py-2.5 flex items-center justify-center gap-2 text-sm font-medium"
+                className="bg-status-caution text-white px-4 py-2.5 flex items-center justify-center gap-2 text-sm font-medium"
               >
                 <WifiX size={18} weight="bold" />
                 <span>No internet connection</span>
@@ -268,15 +268,15 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'signin' }: A
                         animate={{ opacity: 1, height: 'auto' }}
                         exit={{ opacity: 0, height: 0 }}
                         transition={{ duration: 0.2 }}
-                        className="mb-4 p-3 bg-red-50 border border-red-100 rounded-xl flex items-start gap-3"
+                        className="mb-4 p-3 bg-status-critical-tint border border-status-critical/25 rounded-xl flex items-start gap-3"
                       >
-                        <WifiX size={20} className="text-red-500 flex-shrink-0 mt-0.5" weight="bold" />
+                        <WifiX size={20} className="text-status-critical flex-shrink-0 mt-0.5" weight="bold" />
                         <div className="flex-1">
-                          <p className="text-sm text-red-700 font-medium">{submissionError}</p>
+                          <p className="text-sm text-status-critical font-medium">{submissionError}</p>
                           <button
                             type="button"
                             onClick={() => setSubmissionError(null)}
-                            className="text-xs text-red-600 hover:text-red-800 font-medium mt-1 hover:underline"
+                            className="text-xs text-status-critical hover:text-status-critical font-medium mt-1 hover:underline"
                           >
                             Dismiss
                           </button>

@@ -308,8 +308,8 @@ const JobList: React.FC<JobListProps> = ({
         </div>
       )}
       {error && (
-        <div className="text-center p-12 bg-white rounded-2xl border border-red-200">
-          <p className="text-red-600 font-semibold">Error: {error}</p>
+        <div className="text-center p-12 bg-white rounded-2xl border border-status-critical/25">
+          <p className="text-status-critical font-semibold">Error: {error}</p>
         </div>
       )}
       {!loading && !error && (

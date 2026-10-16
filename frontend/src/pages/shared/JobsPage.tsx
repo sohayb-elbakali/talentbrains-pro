@@ -1,6 +1,6 @@
 import { motion } from "framer-motion";
 import { MagnifyingGlass } from "@phosphor-icons/react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { JobCard, type Job } from "../../components/jobs/JobCard";
 import { db } from "../../lib/supabase/index";
@@ -40,20 +40,18 @@ const JobsPage: React.FC = () => {
     refetchOnMount: false,
   });
 
-  const { data: applicationsMap = new Map() } = useQuery({
+  // Keep the cached value JSON-safe. The query cache is persisted to
+  // localStorage through JSON.stringify, and a Map serializes to `{}` — so a
+  // Map stored here comes back from a reload as a plain object and blows up
+  // on `.get`. Cache the array; derive the lookup on the client.
+  const { data: applications = [] } = useQuery({
     queryKey: ['user-applications-map', talentData?.id],
     queryFn: async () => {
-      if (!talentData?.id) return new Map();
+      if (!talentData?.id) return [];
       const { data: applicationsData } = await db.getApplications({
         talent_id: talentData.id
       });
-      const appMap = new Map();
-      if (applicationsData) {
-        applicationsData.forEach((app: any) => {
-          appMap.set(app.job_id, app);
-        });
-      }
-      return appMap;
+      return applicationsData || [];
     },
     enabled: !!talentData?.id,
     staleTime: 30 * 60 * 1000,
@@ -61,6 +59,16 @@ const JobsPage: React.FC = () => {
     refetchOnWindowFocus: false,
     refetchOnMount: false,
   });
+
+  const applicationsMap = useMemo(() => {
+    const appMap = new Map<string, any>();
+    // Tolerate a legacy persisted entry that was written as an object.
+    const list = Array.isArray(applications) ? applications : Object.values(applications ?? {});
+    list.forEach((app: any) => {
+      if (app?.job_id) appMap.set(app.job_id, app);
+    });
+    return appMap;
+  }, [applications]);
 
   // Only show loading on initial load (no cached data)
   const isInitialLoading = jobsLoading && jobs.length === 0;
@@ -125,8 +133,8 @@ const JobsPage: React.FC = () => {
         {/* Error State */}
         {jobsError && (
           <div className="max-w-md mx-auto">
-            <div className="bg-white border border-red-200 rounded-2xl p-6 text-center">
-              <p className="text-red-600 font-semibold">Error: {(jobsError as any)?.message}</p>
+            <div className="bg-white border border-status-critical/25 rounded-2xl p-6 text-center">
+              <p className="text-status-critical font-semibold">Error: {(jobsError as any)?.message}</p>
             </div>
           </div>
         )}

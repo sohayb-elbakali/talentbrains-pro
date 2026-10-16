@@ -10,7 +10,7 @@ import Button from '../ui/Button';
 
 // Required field label component
 const RequiredLabel = ({ children }: { children: React.ReactNode }) => (
-  <span>{children} <span className="text-red-500">*</span></span>
+  <span>{children} <span className="text-status-critical">*</span></span>
 );
 
 export default function ProfileCompletion() {
@@ -76,7 +76,7 @@ export default function ProfileCompletion() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-blue-50 flex items-center justify-center p-4 py-8">
+    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4 py-8">
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}

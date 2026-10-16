@@ -1,3 +1,4 @@
+import type { LucideIcon } from "lucide-react";
 import {
   Bell,
   Brain,
@@ -11,11 +12,10 @@ import {
   Briefcase,
   Users,
   Shield,
-  Zap,
+  Target,
   Eye,
   MessageSquare,
-  CheckCircle,
-  Clock,
+  Check,
   BarChart2,
 } from "lucide-react";
 import { useState, useCallback } from "react";
@@ -29,6 +29,23 @@ import AuthModal from "../auth/AuthModal";
 import CompanyLogo from "../profile/CompanyLogo";
 import { Skeleton } from "../ui/Skeleton";
 
+/**
+ * Notification kinds. Tone comes from the product's three hues only —
+ * green for good news, blue for activity, slate for housekeeping — and
+ * two kinds are allowed to share a hue because the glyph, not the color,
+ * is what tells them apart. Adding a fourth hue to label a fourth
+ * category is how a notification list turns into a color chart.
+ */
+const NOTIFICATION_KINDS: Record<
+  string,
+  { Icon: LucideIcon; tone: string }
+> = {
+  match: { Icon: Target, tone: "status-positive" },
+  application: { Icon: Eye, tone: "status-info" },
+  message: { Icon: MessageSquare, tone: "status-info" },
+  system: { Icon: Check, tone: "status-neutral" },
+};
+
 export default function Header() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
@@ -37,7 +54,6 @@ export default function Header() {
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const location = useLocation();
 
-  // Enhanced notifications with more details
   const notifications = [
     {
       id: 1,
@@ -76,6 +92,8 @@ export default function Header() {
       avatar: null
     }
   ];
+
+  const unreadCount = notifications.filter((n) => n.unread).length;
 
   const { isAuthenticated, profile, signOut, user, profileCompletionStatus } = useAuth();
   const { data: userData, isLoading: isUserDataLoading } = useUserData(user?.id);
@@ -197,13 +215,13 @@ export default function Header() {
             {/* Logo - Smart Home Redirect */}
             <Link
               to={getHomeUrl()}
-              className="flex items-center space-x-2 group transition-all duration-300 hover:scale-105"
+              className="group flex items-center gap-2.5"
             >
-              <div className="p-2 bg-primary rounded-lg group-hover:shadow-lg group-hover:shadow-primary/25 transition-all duration-300">
-                <Brain className="h-6 w-6 text-white group-hover:rotate-12 transition-transform duration-300" />
+              <div className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-primary transition-shadow duration-300 group-hover:shadow-[0_4px_14px_-2px_hsl(var(--primary)/0.45)]">
+                <Brain className="h-[17px] w-[17px] text-white" strokeWidth={2.1} />
               </div>
-              <span className="text-xl font-bold text-primary group-hover:text-primary-hover transition-all duration-300">
-                TalentBrains
+              <span className="display text-[17px] font-bold tracking-tighter text-slate-900">
+                Talent<span className="text-primary">Brains</span>
               </span>
             </Link>
 
@@ -243,149 +261,149 @@ export default function Header() {
                 <div className="relative">
                   <button
                     onClick={() => setIsNotificationsOpen(!isNotificationsOpen)}
-                    className="relative p-2 text-gray-600 hover:text-primary transition-all duration-200 hover:bg-primary-light rounded-lg group"
+                    aria-label={`Notifications, ${unreadCount} unread`}
+                    aria-expanded={isNotificationsOpen}
+                    className={`relative p-2 rounded-lg transition-colors duration-200 ${
+                      isNotificationsOpen
+                        ? "bg-slate-100 text-slate-900"
+                        : "text-slate-500 hover:text-slate-900 hover:bg-slate-100"
+                    }`}
                   >
-                    <Bell className="h-5 w-5 group-hover:animate-pulse" />
-                    {notifications.filter(n => n.unread).length > 0 && (
-                      <span className="absolute -top-1 -right-1 flex items-center justify-center min-w-[18px] h-[18px] bg-gradient-to-r from-red-500 to-pink-500 text-white text-xs font-bold rounded-full border-2 border-white shadow-lg animate-pulse">
-                        {notifications.filter(n => n.unread).length}
-                      </span>
+                    <Bell className="h-5 w-5" strokeWidth={1.9} />
+                    {unreadCount > 0 && (
+                      <span className="absolute right-1.5 top-1.5 h-[7px] w-[7px] rounded-full bg-status-caution ring-2 ring-white" />
                     )}
                   </button>
                   <AnimatePresence>
                     {isNotificationsOpen && (
                       <motion.div
-                        initial={{ opacity: 0, y: -10, scale: 0.95 }}
+                        initial={{ opacity: 0, y: -6, scale: 0.985 }}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
-                        exit={{ opacity: 0, y: -10, scale: 0.95 }}
-                        transition={{ duration: 0.2 }}
-                        className="absolute right-0 mt-3 w-96 bg-white rounded-2xl shadow-2xl z-20 border border-gray-100 overflow-hidden"
+                        exit={{ opacity: 0, y: -6, scale: 0.985 }}
+                        transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+                        style={{ transformOrigin: "top right" }}
+                        className="absolute right-0 z-20 mt-3 w-[400px] overflow-hidden rounded-2xl border border-slate-200 bg-white elev-3"
                       >
-                        {/* Header */}
-                        <div className="bg-primary px-6 py-4">
-                          <div className="flex justify-between items-center">
-                            <div>
-                              <h3 className="text-lg font-bold text-white">Notifications</h3>
-                              <p className="text-blue-100 text-sm">
-                                {notifications.filter(n => n.unread).length} unread notifications
-                              </p>
-                            </div>
-                            <button
-                              onClick={() => setIsNotificationsOpen(false)}
-                              className="p-2 rounded-xl hover:bg-white/20 transition-colors text-white"
-                            >
-                              <X size={20} />
-                            </button>
+                        {/* Header — type carries the hierarchy, not a slab of brand color */}
+                        <div className="flex items-baseline justify-between border-b border-slate-100 px-5 pb-3 pt-4">
+                          <div className="flex items-baseline gap-2.5">
+                            <h3 className="display text-[15px] font-semibold text-slate-900">
+                              Notifications
+                            </h3>
+                            {unreadCount > 0 && (
+                              <span className="num text-[11px] font-medium text-slate-400">
+                                {unreadCount} unread
+                              </span>
+                            )}
                           </div>
+                          <button
+                            onClick={() => setIsNotificationsOpen(false)}
+                            aria-label="Close notifications"
+                            className="-mr-1.5 rounded-md p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-900"
+                          >
+                            <X size={15} strokeWidth={2.2} />
+                          </button>
                         </div>
 
-                        {/* Notifications List */}
-                        <div className="max-h-96 overflow-y-auto">
+                        {/* List */}
+                        <div className="max-h-[22rem] overflow-y-auto">
                           {notifications.length > 0 ? (
-                            <div className="divide-y divide-gray-100">
-                              {notifications.map((notif) => {
-                                const getNotificationIcon = (type: string) => {
-                                  switch (type) {
-                                    case 'match':
-                                      return <Zap className="h-5 w-5 text-yellow-500" />;
-                                    case 'application':
-                                      return <Eye className="h-5 w-5 text-blue-500" />;
-                                    case 'message':
-                                      return <MessageSquare className="h-5 w-5 text-green-500" />;
-                                    case 'system':
-                                      return <CheckCircle className="h-5 w-5 text-primary" />;
-                                    default:
-                                      return <Bell className="h-5 w-5 text-gray-500" />;
-                                  }
-                                };
-
-                                const getNotificationBg = (type: string) => {
-                                  switch (type) {
-                                    case 'match':
-                                      return 'bg-yellow-50';
-                                    case 'application':
-                                      return 'bg-blue-50';
-                                    case 'message':
-                                      return 'bg-green-50';
-                                    case 'system':
-                                      return 'bg-blue-50';
-                                    default:
-                                      return 'bg-gray-50';
-                                  }
-                                };
+                            <ul className="divide-y divide-slate-100">
+                              {notifications.map((notif, i) => {
+                                const { Icon, tone } =
+                                  NOTIFICATION_KINDS[notif.type] ?? NOTIFICATION_KINDS.system;
 
                                 return (
-                                  <motion.div
+                                  <motion.li
                                     key={notif.id}
-                                    initial={{ opacity: 0, x: -20 }}
-                                    animate={{ opacity: 1, x: 0 }}
-                                    transition={{ delay: notif.id * 0.1 }}
-                                    className={`relative p-4 hover:bg-gray-50 transition-colors cursor-pointer group ${notif.unread ? 'bg-blue-50/50' : ''
-                                      }`}
+                                    initial={{ opacity: 0, y: 4 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    transition={{
+                                      delay: 0.03 + i * 0.035,
+                                      duration: 0.22,
+                                      ease: "easeOut",
+                                    }}
+                                    className={`${tone} group cursor-pointer px-5 py-3.5 transition-colors hover:bg-slate-50`}
                                   >
-                                    {notif.unread && (
-                                      <div className="absolute left-2 top-1/2 transform -translate-y-1/2 w-2 h-2 bg-primary rounded-full"></div>
-                                    )}
-
-                                    <div className="flex items-start space-x-3 ml-4">
-                                      {/* Icon */}
-                                      <div className={`flex-shrink-0 w-10 h-10 rounded-xl ${getNotificationBg(notif.type)} flex items-center justify-center group-hover:scale-110 transition-transform duration-200`}>
-                                        {getNotificationIcon(notif.type)}
+                                    <div className="flex items-start gap-3">
+                                      {/* Who it is from comes first; what kind of event it
+                                          is rides as a small solid mark on the corner. One
+                                          filled disc beats a row of tinted icon boxes. */}
+                                      <div className="relative flex-none">
+                                        {notif.avatar ? (
+                                          <img
+                                            src={notif.avatar}
+                                            alt=""
+                                            className="h-9 w-9 rounded-xl bg-slate-100 object-cover"
+                                          />
+                                        ) : (
+                                          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100">
+                                            <Icon
+                                              className="h-4 w-4 text-slate-500"
+                                              strokeWidth={2.1}
+                                            />
+                                          </div>
+                                        )}
+                                        {notif.avatar && (
+                                          <span className="glyph-solid absolute -bottom-1 -right-1 h-[18px] w-[18px] ring-2 ring-white">
+                                            <Icon className="h-[10px] w-[10px]" strokeWidth={2.8} />
+                                          </span>
+                                        )}
                                       </div>
 
-                                      {/* Content */}
-                                      <div className="flex-1 min-w-0">
-                                        <div className="flex items-center justify-between mb-1">
-                                          <p className="text-sm font-semibold text-gray-900 truncate">
+                                      <div className="min-w-0 flex-1">
+                                        <div className="flex items-baseline justify-between gap-3">
+                                          <p className="display truncate text-[13.5px] font-semibold text-slate-900">
                                             {notif.title}
                                           </p>
-                                          <div className="flex items-center text-xs text-gray-500 ml-2">
-                                            <Clock className="h-3 w-3 mr-1" />
+                                          <time className="num flex-none text-[11px] text-slate-400">
                                             {notif.time}
-                                          </div>
+                                          </time>
                                         </div>
-                                        <p className="text-sm text-gray-600 leading-relaxed">
+                                        <p className="mt-1 text-[12.5px] leading-[1.5] text-slate-500">
                                           {notif.text}
                                         </p>
                                       </div>
 
-                                      {/* Avatar */}
-                                      {notif.avatar && (
-                                        <div className="flex-shrink-0">
-                                          <img
-                                            src={notif.avatar}
-                                            alt="Company"
-                                            className="w-8 h-8 rounded-lg border border-gray-200"
-                                          />
-                                        </div>
-                                      )}
+                                      {/* Unread is a state, not a category — one brand dot,
+                                          never a tinted row or a colored edge. */}
+                                      <span
+                                        className={`mt-2 h-[6px] w-[6px] flex-none rounded-full ${
+                                          notif.unread ? "bg-primary" : "bg-transparent"
+                                        }`}
+                                      />
                                     </div>
-                                  </motion.div>
+                                  </motion.li>
                                 );
                               })}
-                            </div>
+                            </ul>
                           ) : (
-                            <div className="p-8 text-center">
-                              <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                                <Bell className="h-8 w-8 text-gray-400" />
+                            <div className="px-6 py-12 text-center">
+                              <div className="mx-auto mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-slate-50">
+                                <Bell className="h-[18px] w-[18px] text-slate-300" strokeWidth={1.9} />
                               </div>
-                              <h4 className="text-lg font-semibold text-gray-900 mb-2">No notifications yet</h4>
-                              <p className="text-gray-500">We'll notify you when something important happens.</p>
+                              <h4 className="display text-[14px] font-semibold text-slate-900">
+                                Nothing new
+                              </h4>
+                              <p className="mx-auto mt-1 max-w-[16rem] text-[12.5px] leading-[1.55] text-slate-500">
+                                Matches, application updates and messages will land here.
+                              </p>
                             </div>
                           )}
                         </div>
 
                         {/* Footer */}
                         {notifications.length > 0 && (
-                          <div className="border-t border-gray-100 p-4 bg-gray-50">
-                            <div className="flex justify-between items-center">
-                              <button className="text-sm text-primary hover:text-primary-hover font-semibold transition-colors">
-                                Mark all as read
-                              </button>
-                              <button className="text-sm text-gray-600 hover:text-gray-700 font-semibold transition-colors">
-                                View all notifications
-                              </button>
-                            </div>
+                          <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50/70 px-5 py-2.5">
+                            <button className="text-[12px] font-semibold text-slate-500 transition-colors hover:text-slate-900">
+                              Mark all read
+                            </button>
+                            <button className="group inline-flex items-center gap-1 text-[12px] font-semibold text-primary transition-colors hover:text-primary-hover">
+                              View all
+                              <span className="transition-transform duration-200 group-hover:translate-x-0.5">
+                                &rarr;
+                              </span>
+                            </button>
                           </div>
                         )}
                       </motion.div>
@@ -429,7 +447,7 @@ export default function Header() {
                         </div>
                       )}
                       {!isLoadingUserInfo && (
-                        <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-green-500 border-2 border-white rounded-full"></div>
+                        <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-status-positive border-2 border-white rounded-full"></div>
                       )}
                     </div>
                     {isLoadingUserInfo ? (
@@ -480,13 +498,13 @@ export default function Header() {
                                   {displayName ? displayName.charAt(0).toUpperCase() : (profile?.full_name ? profile.full_name.charAt(0).toUpperCase() : 'U')}
                                 </div>
                               )}
-                              <div className="absolute -bottom-1 -right-1 w-4 h-4 bg-green-500 border-2 border-white rounded-full"></div>
+                              <div className="absolute -bottom-1 -right-1 w-4 h-4 bg-status-positive border-2 border-white rounded-full"></div>
                             </div>
                             <div>
                               <p className="text-base font-bold text-white">
                                 {displayName || (profileCompletionStatus.needsCompletion ? 'Complete Profile' : (profileCompletionStatus.lastChecked === null && !profile?.full_name) ? 'Setting up...' : 'Account')}
                               </p>
-                              <p className={`text-xs capitalize font-medium ${profileCompletionStatus.needsCompletion ? "text-red-100 italic" : "text-blue-100"}`}>
+                              <p className={`text-xs capitalize font-medium ${profileCompletionStatus.needsCompletion ? "text-white/75 italic" : "text-white/75"}`}>
                                 {profileCompletionStatus.needsCompletion ? "Profile Incomplete" : `${profile?.role} Account`}
                               </p>
                             </div>
@@ -527,14 +545,14 @@ export default function Header() {
                         <div className="border-t border-gray-100 p-2">
                           <button
                             onClick={handleSignOut}
-                            className="flex items-center w-full text-left px-6 py-3 text-base text-red-600 hover:bg-red-50 rounded-xl transition-colors group"
+                            className="flex items-center w-full text-left px-6 py-3 text-base text-status-critical hover:bg-status-critical-tint rounded-xl transition-colors group"
                           >
-                            <div className="w-10 h-10 rounded-xl bg-red-100 flex items-center justify-center mr-3 group-hover:bg-red-200 transition-colors">
-                              <LogOut className="h-5 w-5 text-red-600" />
+                            <div className="w-10 h-10 rounded-xl bg-status-critical-tint flex items-center justify-center mr-3 group-hover:bg-status-critical/15 transition-colors">
+                              <LogOut className="h-5 w-5 text-status-critical" />
                             </div>
                             <div>
                               <span className="font-semibold">Sign Out</span>
-                              <p className="text-xs text-red-500">End your session</p>
+                              <p className="text-xs text-status-critical">End your session</p>
                             </div>
                           </button>
                         </div>
@@ -639,7 +657,7 @@ export default function Header() {
                             </div>
                           )}
                           {!isLoadingUserInfo && (
-                            <div className="absolute -bottom-1 -right-1 w-4 h-4 bg-green-500 border-2 border-white rounded-full"></div>
+                            <div className="absolute -bottom-1 -right-1 w-4 h-4 bg-status-positive border-2 border-white rounded-full"></div>
                           )}
                         </div>
                         <div>
@@ -653,7 +671,7 @@ export default function Header() {
                               <p className={`font-bold ${profileCompletionStatus.needsCompletion ? "text-blue-600" : "text-gray-900"}`}>
                                 {displayName || (profileCompletionStatus.needsCompletion ? 'Complete Profile' : (profileCompletionStatus.lastChecked === null && !profile?.full_name) ? 'Setting up...' : 'Account')}
                               </p>
-                              <p className={`text-sm capitalize ${profileCompletionStatus.needsCompletion ? "text-red-500 font-bold" : "text-gray-500"}`}>
+                              <p className={`text-sm capitalize ${profileCompletionStatus.needsCompletion ? "text-status-critical font-bold" : "text-gray-500"}`}>
                                 {profileCompletionStatus.needsCompletion ? "Action Required" : `${profile?.role} Account`}
                               </p>
                             </>
@@ -673,7 +691,7 @@ export default function Header() {
                           key={item.path}
                           to={item.path}
                           className={`flex items-center space-x-3 px-4 py-3 transition-colors rounded-xl shadow-sm border ${isActive
-                            ? "bg-gradient-to-r from-purple-50 to-blue-50 text-purple-700 border-purple-200"
+                            ? "bg-primary/[0.07] text-primary border-primary/20"
                             : "bg-white text-gray-700 hover:bg-gray-50 border-gray-100"
                             }`}
                           onClick={() => setIsMenuOpen(false)}
@@ -719,14 +737,14 @@ export default function Header() {
                       </Link>
                       <button
                         onClick={handleSignOut}
-                        className="w-full flex items-center space-x-3 px-4 py-3 bg-white text-red-600 hover:bg-red-50 transition-colors rounded-xl shadow-sm border border-gray-100"
+                        className="w-full flex items-center space-x-3 px-4 py-3 bg-white text-status-critical hover:bg-status-critical-tint transition-colors rounded-xl shadow-sm border border-gray-100"
                       >
-                        <div className="w-10 h-10 rounded-lg bg-red-100 flex items-center justify-center">
-                          <LogOut className="h-5 w-5 text-red-600" />
+                        <div className="w-10 h-10 rounded-lg bg-status-critical-tint flex items-center justify-center">
+                          <LogOut className="h-5 w-5 text-status-critical" />
                         </div>
                         <div className="text-left">
                           <span className="font-semibold">Sign Out</span>
-                          <p className="text-xs text-red-500">End session</p>
+                          <p className="text-xs text-status-critical">End session</p>
                         </div>
                       </button>
                     </div>
@@ -748,7 +766,7 @@ export default function Header() {
                             }`}
                           onClick={() => setIsMenuOpen(false)}
                         >
-                          <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${isActive ? "bg-purple-100" : "bg-gray-100"
+                          <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${isActive ? "bg-primary/10" : "bg-gray-100"
                             }`}>
                             <Icon className={`h-5 w-5 ${isActive ? "text-primary" : "text-gray-600"}`} />
                           </div>

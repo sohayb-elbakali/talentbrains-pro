@@ -20,7 +20,7 @@ interface CompanyProfileUpdateModalProps {
 
 // Required field label component
 const RequiredLabel = ({ children }: { children: React.ReactNode }) => (
-  <span>{children} <span className="text-red-500">*</span></span>
+  <span>{children} <span className="text-status-critical">*</span></span>
 );
 
 export default function CompanyProfileUpdateModal({
@@ -410,8 +410,8 @@ export default function CompanyProfileUpdateModal({
         {/* Culture & Values */}
         <div className="space-y-5">
           <div className="flex items-center gap-3 pb-3 border-b border-slate-200">
-            <div className="w-9 h-9 bg-violet-100 rounded-lg flex items-center justify-center">
-              <Users size={18} className="text-violet-600" />
+            <div className="w-9 h-9 bg-primary/10 rounded-lg flex items-center justify-center">
+              <Users size={18} className="text-primary" />
             </div>
             <h3 className="text-lg font-semibold text-slate-900">Culture & Values</h3>
           </div>
@@ -451,8 +451,8 @@ export default function CompanyProfileUpdateModal({
         {/* Social Links */}
         <div className="space-y-5">
           <div className="flex items-center gap-3 pb-3 border-b border-slate-200">
-            <div className="w-9 h-9 bg-sky-100 rounded-lg flex items-center justify-center">
-              <Link2 size={18} className="text-sky-600" />
+            <div className="w-9 h-9 bg-status-info-tint rounded-lg flex items-center justify-center">
+              <Link2 size={18} className="text-status-info" />
             </div>
             <h3 className="text-lg font-semibold text-slate-900">Social Links</h3>
           </div>
@@ -475,7 +475,7 @@ export default function CompanyProfileUpdateModal({
               value={formData.social_links?.twitter || ""}
               onChange={handleInputChange}
               placeholder="https://twitter.com/..."
-              leftIcon={<Twitter size={18} className="text-sky-500" />}
+              leftIcon={<Twitter size={18} className="text-status-info" />}
             />
 
             <Input

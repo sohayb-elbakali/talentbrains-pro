@@ -194,7 +194,7 @@ export default function JobSkillsSelector({
                                 <div
                                     key={skill.skill_name}
                                     className={`rounded-xl p-4 border-2 transition-all ${skill.is_required
-                                        ? "bg-red-50 border-red-200"
+                                        ? "bg-status-critical-tint border-status-critical/25"
                                         : "bg-white border-gray-200 hover:border-primary-light"
                                         }`}
                                 >
@@ -211,7 +211,7 @@ export default function JobSkillsSelector({
                                                         })
                                                     }
                                                     className={`px-2 py-0.5 rounded text-xs font-bold transition-all ${skill.is_required
-                                                        ? "bg-red-500 text-white"
+                                                        ? "bg-status-critical text-white"
                                                         : "bg-gray-200 text-gray-600 hover:bg-gray-300"
                                                         }`}
                                                 >
@@ -221,7 +221,7 @@ export default function JobSkillsSelector({
                                             <button
                                                 type="button"
                                                 onClick={() => handleRemoveSkill(skill.skill_name)}
-                                                className="text-red-500 hover:text-red-700 hover:bg-red-50 p-1.5 rounded-lg transition-colors"
+                                                className="text-status-critical hover:text-status-critical hover:bg-status-critical-tint p-1.5 rounded-lg transition-colors"
                                                 title="Remove skill"
                                             >
                                                 <X className="w-4 h-4" />
@@ -244,7 +244,7 @@ export default function JobSkillsSelector({
                                                     >
                                                         <Star
                                                             className={`w-6 h-6 transition-colors ${star <= skill.proficiency_level
-                                                                ? "text-yellow-400 fill-yellow-400"
+                                                                ? "text-status-caution fill-status-caution"
                                                                 : "text-gray-300"
                                                                 }`}
                                                             fill={star <= skill.proficiency_level ? "currentColor" : "none"}

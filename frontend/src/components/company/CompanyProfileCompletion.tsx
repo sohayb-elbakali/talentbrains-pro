@@ -59,7 +59,7 @@ const benefitOptions = [
 
 // Required field label component
 const RequiredLabel = ({ children }: { children: React.ReactNode }) => (
-  <span>{children} <span className="text-red-500">*</span></span>
+  <span>{children} <span className="text-status-critical">*</span></span>
 );
 
 export default function CompanyProfileCompletion() {
@@ -286,7 +286,7 @@ export default function CompanyProfileCompletion() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-blue-50 py-8 px-4">
+    <div className="min-h-screen bg-slate-50 py-8 px-4">
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -526,7 +526,7 @@ export default function CompanyProfileCompletion() {
                   value={formData.social_links.twitter}
                   onChange={handleChange}
                   placeholder="https://twitter.com/..."
-                  leftIcon={<Twitter size={18} className="text-sky-500" />}
+                  leftIcon={<Twitter size={18} className="text-status-info" />}
                 />
 
                 <Input

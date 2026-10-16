@@ -52,12 +52,12 @@ export const JobCard: React.FC<JobCardProps> = ({
 
   const getStatusConfig = (status: string) => {
     const configs: any = {
-      pending: { color: "bg-amber-500", label: "Pending" },
+      pending: { color: "bg-status-caution", label: "Pending" },
       reviewed: { color: "bg-blue-500", label: "Reviewed" },
-      interview: { color: "bg-purple-500", label: "Interview" },
-      offer: { color: "bg-emerald-500", label: "Offer" },
-      accepted: { color: "bg-emerald-600", label: "Accepted" },
-      rejected: { color: "bg-red-500", label: "Not Selected" },
+      interview: { color: "bg-primary", label: "Interview" },
+      offer: { color: "bg-status-positive", label: "Offer" },
+      accepted: { color: "bg-status-positive", label: "Accepted" },
+      rejected: { color: "bg-status-critical", label: "Not Selected" },
       withdrawn: { color: "bg-gray-500", label: "Withdrawn" },
     };
     return configs[status] || configs.pending;
@@ -71,7 +71,7 @@ export const JobCard: React.FC<JobCardProps> = ({
 
         {/* Match Score Badge - Top Right Circle */}
         {matchScore !== undefined && matchScore > 0 && !application && (
-          <div className="absolute top-3 right-3 w-10 h-10 rounded-full bg-green-500 text-white flex flex-col items-center justify-center z-10 shadow-sm">
+          <div className="absolute top-3 right-3 w-10 h-10 rounded-full bg-status-positive text-white flex flex-col items-center justify-center z-10 shadow-sm">
             <span className="text-xs font-bold leading-none">{Math.round(matchScore)}%</span>
           </div>
         )}
@@ -118,8 +118,8 @@ export const JobCard: React.FC<JobCardProps> = ({
               </div>
             )}
             {formatSalary() && (
-              <div className="flex items-center gap-2 text-sm font-semibold text-green-700">
-                <CurrencyDollar size={16} className="text-green-600 flex-shrink-0" />
+              <div className="flex items-center gap-2 text-sm font-semibold text-status-positive">
+                <CurrencyDollar size={16} className="text-status-positive flex-shrink-0" />
                 <span>{formatSalary()}</span>
               </div>
             )}
@@ -135,7 +135,7 @@ export const JobCard: React.FC<JobCardProps> = ({
                   onCancel(application.id);
                 }}
                 disabled={actionLoading}
-                className="w-full py-2 text-sm text-red-600 border border-red-200 hover:bg-red-50 rounded-xl font-medium transition-colors disabled:opacity-50"
+                className="w-full py-2 text-sm text-status-critical border border-status-critical/25 hover:bg-status-critical-tint rounded-xl font-medium transition-colors disabled:opacity-50"
               >
                 {actionLoading ? "Processing..." : "Withdraw"}
               </button>

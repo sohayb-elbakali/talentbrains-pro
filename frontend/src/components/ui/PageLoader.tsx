@@ -30,7 +30,7 @@ const PageLoader: React.FC<PageLoaderProps> = ({
         flex items-center justify-center
         ${transparent
           ? 'bg-white/60 backdrop-blur-md'
-          : 'bg-gradient-to-br from-slate-50 via-white to-blue-50/30'
+          : 'bg-slate-50'
         }
       `}
     >
@@ -62,7 +62,7 @@ const PageLoader: React.FC<PageLoaderProps> = ({
             ease: 'easeInOut',
             delay: 1,
           }}
-          className="absolute bottom-1/4 right-1/4 w-80 h-80 bg-purple-200/20 rounded-full blur-3xl"
+          className="absolute bottom-1/4 right-1/4 w-80 h-80 bg-primary/10 rounded-full blur-3xl"
         />
       </div>
 
@@ -91,7 +91,7 @@ const PageLoader: React.FC<PageLoaderProps> = ({
             <div className="absolute inset-0 bg-blue-500/20 rounded-2xl blur-xl scale-150" />
 
             {/* Icon container */}
-            <div className="relative w-16 h-16 bg-gradient-to-br from-blue-500 to-blue-600 rounded-2xl shadow-xl shadow-blue-500/30 flex items-center justify-center">
+            <div className="relative w-16 h-16 bg-primary rounded-2xl shadow-xl shadow-blue-500/30 flex items-center justify-center">
               <Sparkles className="w-8 h-8 text-white" />
             </div>
           </motion.div>

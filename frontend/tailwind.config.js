@@ -57,6 +57,19 @@ export default {
           DEFAULT: 'hsl(var(--card))',
           foreground: 'hsl(var(--card-foreground))'
         },
+        /* Status scale — the only colors allowed to carry meaning */
+        status: {
+          info: 'hsl(var(--status-info))',
+          'info-tint': 'hsl(var(--status-info-tint))',
+          positive: 'hsl(var(--status-positive))',
+          'positive-tint': 'hsl(var(--status-positive-tint))',
+          caution: 'hsl(var(--status-caution))',
+          'caution-tint': 'hsl(var(--status-caution-tint))',
+          critical: 'hsl(var(--status-critical))',
+          'critical-tint': 'hsl(var(--status-critical-tint))',
+          neutral: 'hsl(var(--status-neutral))',
+          'neutral-tint': 'hsl(var(--status-neutral-tint))',
+        },
         sidebar: {
           DEFAULT: 'hsl(var(--sidebar-background))',
           foreground: 'hsl(var(--sidebar-foreground))',
@@ -67,6 +80,20 @@ export default {
           border: 'hsl(var(--sidebar-border))',
           ring: 'hsl(var(--sidebar-ring))'
         }
+      },
+      fontFamily: {
+        display: ['Archivo', 'Helvetica Neue', 'Helvetica', 'sans-serif'],
+        sans: ['Geist', 'Segoe UI', 'system-ui', 'sans-serif'],
+        mono: ['Geist Mono', 'ui-monospace', 'SF Mono', 'Menlo', 'monospace'],
+      },
+      letterSpacing: {
+        tighter: '-0.028em',
+        tight: '-0.018em',
+      },
+      boxShadow: {
+        'elev-1': '0 1px 1px hsl(var(--shadow-color) / 0.04), 0 2px 4px -1px hsl(var(--shadow-color) / 0.05)',
+        'elev-2': '0 1px 1px hsl(var(--shadow-color) / 0.04), 0 4px 8px -2px hsl(var(--shadow-color) / 0.06), 0 12px 24px -10px hsl(var(--shadow-color) / 0.10)',
+        'elev-3': '0 1px 1px hsl(var(--shadow-color) / 0.04), 0 8px 16px -4px hsl(var(--shadow-color) / 0.08), 0 28px 56px -20px hsl(var(--shadow-color) / 0.20)',
       },
       borderRadius: {
         lg: 'var(--radius)',

@@ -120,12 +120,12 @@ const ApplicationDetailPage = () => {
 
   const getStatusConfig = (status: string) => {
     const configs: Record<string, { color: string; label: string }> = {
-      pending: { color: "bg-amber-100 text-amber-700", label: "Pending" },
+      pending: { color: "bg-status-caution-tint text-status-caution", label: "Pending" },
       reviewed: { color: "bg-blue-100 text-blue-700", label: "Reviewed" },
-      interview: { color: "bg-purple-100 text-purple-700", label: "Interview" },
-      offer: { color: "bg-green-100 text-green-700", label: "Offer" },
-      accepted: { color: "bg-green-100 text-green-700", label: "Accepted" },
-      rejected: { color: "bg-red-100 text-red-700", label: "Rejected" },
+      interview: { color: "bg-primary/10 text-primary", label: "Interview" },
+      offer: { color: "bg-status-positive-tint text-status-positive", label: "Offer" },
+      accepted: { color: "bg-status-positive-tint text-status-positive", label: "Accepted" },
+      rejected: { color: "bg-status-critical-tint text-status-critical", label: "Rejected" },
     };
     return configs[status] || configs.pending;
   };
@@ -142,9 +142,9 @@ const ApplicationDetailPage = () => {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
         <div className="bg-white rounded-xl border border-slate-200 p-8 text-center max-w-md">
-          <XCircle size={48} className="text-red-400 mx-auto mb-4" />
+          <XCircle size={48} className="text-status-critical mx-auto mb-4" />
           <h2 className="text-xl font-bold text-slate-900 mb-2">Error</h2>
-          <p className="text-red-600 mb-4">{error || "Not found"}</p>
+          <p className="text-status-critical mb-4">{error || "Not found"}</p>
           <button
             onClick={() => navigate("/company/applicants")}
             className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
@@ -197,7 +197,7 @@ const ApplicationDetailPage = () => {
                 <span className="flex items-center gap-1">
                   <MapPin size={16} /> {talent.location}
                 </span>
-                <span className="flex items-center gap-1 text-green-600">
+                <span className="flex items-center gap-1 text-status-positive">
                   <CheckCircle size={16} /> {talent.availability_status}
                 </span>
               </div>
@@ -245,22 +245,22 @@ const ApplicationDetailPage = () => {
               onClick={() => openConfirmModal('offer')}
               disabled={updatingStatus}
               className={`p-4 rounded-xl border text-center transition-all ${application.status === 'offer'
-                ? 'bg-green-50 border-green-200 text-green-700'
-                : 'bg-white border-slate-200 hover:border-green-300'
+                ? 'bg-status-positive-tint border-status-positive/25 text-status-positive'
+                : 'bg-white border-slate-200 hover:border-status-positive/25'
                 }`}
             >
-              <Star size={24} className="mx-auto mb-2 text-green-600" />
+              <Star size={24} className="mx-auto mb-2 text-status-positive" />
               <span className="text-sm font-medium">Make Offer</span>
             </button>
             <button
               onClick={() => openConfirmModal('rejected')}
               disabled={updatingStatus || application.status === 'rejected'}
               className={`p-4 rounded-xl border text-center transition-all ${application.status === 'rejected'
-                ? 'bg-red-50 border-red-200 text-red-700'
-                : 'bg-white border-slate-200 hover:border-red-300'
+                ? 'bg-status-critical-tint border-status-critical/25 text-status-critical'
+                : 'bg-white border-slate-200 hover:border-status-critical/25'
                 }`}
             >
-              <XCircle size={24} className="mx-auto mb-2 text-red-600" />
+              <XCircle size={24} className="mx-auto mb-2 text-status-critical" />
               <span className="text-sm font-medium">Reject</span>
             </button>
           </div>
@@ -280,7 +280,7 @@ const ApplicationDetailPage = () => {
               </p>
             )}
             {job.salary_min && job.salary_max && (
-              <p className="text-sm text-green-600 font-medium">
+              <p className="text-sm text-status-positive font-medium">
                 ${job.salary_min.toLocaleString()} - ${job.salary_max.toLocaleString()}
               </p>
             )}

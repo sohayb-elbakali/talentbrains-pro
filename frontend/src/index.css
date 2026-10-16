@@ -42,6 +42,39 @@
 
     --radius: 1rem;
 
+    /* --- Type system -------------------------------------------------
+       Archivo carries headings and titles (tight, confident, editorial).
+       Geist carries running UI text. Geist Mono carries every numeral
+       and timestamp — the detail that makes the product read as designed.
+       ------------------------------------------------------------------ */
+    --font-display: "Archivo", "Helvetica Neue", Helvetica, sans-serif;
+    --font-sans: "Geist", "Segoe UI", system-ui, sans-serif;
+    --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+    /* --- Status scale -------------------------------------------------
+       Three hues and slate. That is the whole system.
+         blue   -> brand, informational, in-progress
+         green  -> positive, complete, available
+         orange -> needs attention; the deeper burnt step is the failure
+                   state, so warnings and errors stay in one warm family
+                   instead of adding a fourth hue to the product.
+       Color never outlines a surface and never paints an edge; it is
+       carried by a glyph, a chip, or a dot, and nothing else.
+       ------------------------------------------------------------------ */
+    --status-info: 210 90% 40%;
+    --status-info-tint: 207 92% 96%;
+    --status-positive: 158 78% 29%;
+    --status-positive-tint: 156 64% 95%;
+    --status-caution: 32 94% 44%;
+    --status-caution-tint: 38 96% 95%;
+    --status-critical: 14 84% 45%;
+    --status-critical-tint: 18 92% 95%;
+    --status-neutral: 215 16% 47%;
+    --status-neutral-tint: 210 36% 96%;
+
+    /* Shadows are tinted toward the brand blue — pure black reads cheap */
+    --shadow-color: 215 45% 22%;
+
     /* Sidebar */
     --sidebar-background: 210 40% 98%;
     --sidebar-foreground: 215 25% 27%;
@@ -82,6 +115,19 @@
     --input: 215 25% 17%;
     --ring: 210 90% 50%;
 
+    --status-info: 210 92% 62%;
+    --status-info-tint: 212 60% 17%;
+    --status-positive: 158 62% 48%;
+    --status-positive-tint: 160 45% 14%;
+    --status-caution: 36 92% 56%;
+    --status-caution-tint: 32 50% 15%;
+    --status-critical: 16 88% 58%;
+    --status-critical-tint: 16 48% 16%;
+    --status-neutral: 215 20% 65%;
+    --status-neutral-tint: 215 25% 18%;
+
+    --shadow-color: 215 70% 2%;
+
     --sidebar-background: 215 25% 10%;
     --sidebar-foreground: 210 40% 96%;
     --sidebar-primary: 210 90% 50%;
@@ -98,8 +144,29 @@
     @apply border-border;
   }
 
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
   body {
     @apply bg-background text-foreground;
+    font-family: var(--font-sans);
+    font-feature-settings: "cv11", "ss01";
+    letter-spacing: -0.006em;
+  }
+
+  /* Headings take the display face at tight tracking */
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-display);
+    letter-spacing: -0.022em;
+    font-weight: 600;
+  }
+
+  /* Tabular numerals wherever figures are compared down a column */
+  .font-mono, [class*="tabular"] {
+    font-variant-numeric: tabular-nums;
   }
 }
 
@@ -151,167 +218,222 @@
 }
 
 /* ==============================================
-   Sonner Toast Customization - Classic Style
+   NOTIFICATION SYSTEM — Sonner
+   A plain white card, a hairline border, real
+   elevation, and one solid-filled glyph carrying
+   the state. No colored edge, no tinted field,
+   no gradient, no bounce. The icon is the only
+   thing on a toast allowed to hold color.
    ============================================== */
-:root {
-  --sonner-toast-bg: white;
-  --sonner-toast-border: rgba(0, 0, 0, 0.08);
-  --sonner-toast-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-}
 
 [data-sonner-toaster] {
-  font-family: inherit !important;
+  --toast-glyph: hsl(var(--status-neutral));
+  font-family: var(--font-sans) !important;
+  --width: 380px !important;
+  --gap: 10px !important;
 }
 
 [data-sonner-toast] {
-  border-radius: 16px !important;
-  padding: 16px !important;
-  box-shadow: var(--sonner-toast-shadow) !important;
-  border: 1px solid var(--sonner-toast-border) !important;
-  background: var(--sonner-toast-bg) !important;
+  gap: 11px !important;
+  align-items: flex-start !important;
+  padding: 14px 15px !important;
+  border-radius: 14px !important;
+  border: 1px solid hsl(var(--border)) !important;
+  background: hsl(var(--card)) !important;
+  color: hsl(var(--foreground)) !important;
+  box-shadow:
+    0 1px 1px hsl(var(--shadow-color) / 0.04),
+    0 4px 8px -2px hsl(var(--shadow-color) / 0.06),
+    0 16px 32px -12px hsl(var(--shadow-color) / 0.14) !important;
 }
 
-/* Semantic toast colors - no gradients */
+/* --- Three hues plus slate. Nothing else. --- */
 [data-sonner-toast][data-type="success"] {
-  background: #f0fdf4 !important;
-  border-color: rgba(34, 197, 94, 0.3) !important;
+  --toast-glyph: hsl(var(--status-positive));
 }
 
-[data-sonner-toast][data-type="success"] [data-icon] svg {
-  color: #16a34a !important;
+[data-sonner-toast][data-type="warning"],
+[data-sonner-toast][data-type="error"] {
+  --toast-glyph: hsl(var(--status-caution));
 }
 
 [data-sonner-toast][data-type="error"] {
-  background: #fef2f2 !important;
-  border-color: rgba(239, 68, 68, 0.3) !important;
+  --toast-glyph: hsl(var(--status-critical));
 }
 
-[data-sonner-toast][data-type="error"] [data-icon] svg {
-  color: #dc2626 !important;
-}
-
-[data-sonner-toast][data-type="info"] {
-  background: #eff6ff !important;
-  border-color: rgba(59, 130, 246, 0.3) !important;
-}
-
-[data-sonner-toast][data-type="info"] [data-icon] svg {
-  color: #2563eb !important;
-}
-
-[data-sonner-toast][data-type="warning"] {
-  background: #fffbeb !important;
-  border-color: rgba(245, 158, 11, 0.3) !important;
-}
-
-[data-sonner-toast][data-type="warning"] [data-icon] svg {
-  color: #d97706 !important;
-}
-
+[data-sonner-toast][data-type="info"],
 [data-sonner-toast][data-type="loading"] {
-  background: #f8fafc !important;
-  border-color: rgba(59, 130, 246, 0.2) !important;
+  --toast-glyph: hsl(var(--status-info));
 }
 
-[data-sonner-toast][data-type="loading"] [data-icon] svg {
-  color: #3b82f6 !important;
-}
-
-/* Default toast (for confirm dialogs, etc.) */
 [data-sonner-toast][data-type="default"],
 [data-sonner-toast]:not([data-type]) {
-  background: #ffffff !important;
-  border-color: rgba(0, 0, 0, 0.1) !important;
+  --toast-glyph: hsl(var(--status-neutral));
 }
 
-/* Toast content styling */
-[data-content] {
-  font-weight: 500 !important;
-  font-size: 14px !important;
+/* --- Glyph -------------------------------------------------------
+   Sonner ships solid-filled status marks. Let them stand on their
+   own at full size: a filled disc with a white counter-form reads
+   as a finished product mark, where an outline icon floating in a
+   tinted rounded box reads as a placeholder.
+   ------------------------------------------------------------------ */
+[data-sonner-toast] [data-icon] {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 18px !important;
+  height: 18px !important;
+  margin: 0 !important;
+  margin-top: 2px !important;
+  flex-shrink: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  color: var(--toast-glyph) !important;
+}
+
+[data-sonner-toast] [data-icon] svg {
+  width: 18px !important;
+  height: 18px !important;
+  color: var(--toast-glyph) !important;
+}
+
+/* --- Text --- */
+[data-sonner-toast] [data-content] {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 2px !important;
+}
+
+[data-sonner-toast] [data-title] {
+  font-family: var(--font-display) !important;
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.012em !important;
+  line-height: 1.4 !important;
+  color: hsl(var(--foreground)) !important;
+}
+
+[data-sonner-toast] [data-description] {
+  font-family: var(--font-sans) !important;
+  font-size: 12.5px !important;
+  font-weight: 400 !important;
   line-height: 1.5 !important;
-  color: #1e293b !important;
+  color: hsl(var(--muted-foreground)) !important;
 }
 
-/* Close button styling */
-[data-close-button] {
+/* --- Action / cancel --- */
+[data-sonner-toast] [data-button] {
+  height: 28px !important;
+  padding: 0 11px !important;
   border-radius: 8px !important;
-  transition: background-color 0.2s ease !important;
+  font-family: var(--font-sans) !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.005em !important;
+  background: hsl(var(--foreground)) !important;
+  color: hsl(var(--background)) !important;
+  border: none !important;
+  transition: opacity 0.15s ease !important;
 }
 
-[data-close-button]:hover {
-  background: rgba(0, 0, 0, 0.05) !important;
+[data-sonner-toast] [data-button]:hover {
+  opacity: 0.88 !important;
 }
 
-/* Loading spinner */
-[data-sonner-toast][data-type="loading"] [data-icon] {
-  animation: spin 1s linear infinite !important;
+[data-sonner-toast] [data-cancel] {
+  background: transparent !important;
+  color: hsl(var(--muted-foreground)) !important;
+  box-shadow: inset 0 0 0 1px hsl(var(--border)) !important;
 }
 
-@keyframes spin {
+[data-sonner-toast] [data-cancel]:hover {
+  background: hsl(var(--muted)) !important;
+  color: hsl(var(--foreground)) !important;
+  opacity: 1 !important;
+}
+
+/* --- Close: quiet until hover --- */
+[data-sonner-toast] [data-close-button] {
+  width: 20px !important;
+  height: 20px !important;
+  top: 9px !important;
+  right: 9px !important;
+  left: auto !important;
+  transform: none !important;
+  border-radius: 6px !important;
+  border: none !important;
+  background: transparent !important;
+  color: hsl(var(--muted-foreground)) !important;
+  opacity: 0;
+  transition: opacity 0.18s ease, background-color 0.18s ease, color 0.18s ease !important;
+}
+
+[data-sonner-toast]:hover [data-close-button],
+[data-sonner-toast]:focus-within [data-close-button] {
+  opacity: 1;
+}
+
+[data-sonner-toast] [data-close-button]:hover {
+  background: hsl(var(--muted)) !important;
+  color: hsl(var(--foreground)) !important;
+}
+
+[data-sonner-toast] [data-close-button] svg {
+  width: 12px !important;
+  height: 12px !important;
+  stroke-width: 2.4;
+}
+
+[data-sonner-toast] [data-sonner-spinner] [data-sonner-spinner-bar] {
+  background: var(--toast-glyph) !important;
+}
+
+/* --- Motion: a decisive slide, no overshoot --- */
+@keyframes tb-toast-in {
   from {
-    transform: rotate(0deg);
+    opacity: 0;
+    transform: translate3d(14px, -4px, 0);
   }
 
   to {
-    transform: rotate(360deg);
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
   }
 }
 
-/* Icon styling */
-[data-icon] {
-  width: 20px !important;
-  height: 20px !important;
-  flex-shrink: 0 !important;
+@keyframes tb-toast-out {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+
+  to {
+    opacity: 0;
+    transform: translate3d(14px, 0, 0);
+  }
 }
 
-/* Remove default watermark/branding */
-[data-sonner-toaster] [data-sonner-toast]:after {
-  display: none !important;
-}
-
-/* Smooth animations */
-[data-sonner-toast] {
-  animation: slideIn 0.3s cubic-bezier(0.21, 1.02, 0.73, 1) forwards !important;
+[data-sonner-toast][data-mounted="true"] {
+  animation: tb-toast-in 0.34s cubic-bezier(0.16, 1, 0.3, 1) both !important;
 }
 
 [data-sonner-toast][data-removed="true"] {
-  animation: slideOut 0.2s cubic-bezier(0.06, 0.71, 0.55, 1) forwards !important;
+  animation: tb-toast-out 0.18s cubic-bezier(0.4, 0, 1, 1) both !important;
 }
 
-@keyframes slideIn {
-  from {
-    transform: translateX(calc(100% + 16px));
-    opacity: 0;
-  }
-
-  to {
-    transform: translateX(0);
-    opacity: 1;
-  }
-}
-
-@keyframes slideOut {
-  from {
-    transform: translateX(0);
-    opacity: 1;
-  }
-
-  to {
-    transform: translateX(calc(100% + 16px));
-    opacity: 0;
-  }
-}
-
-/* Simple hover effect - no scale */
 [data-sonner-toast]:hover {
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.1) !important;
-  transition: box-shadow 0.2s ease !important;
+  box-shadow:
+    0 1px 1px hsl(var(--shadow-color) / 0.05),
+    0 6px 12px -2px hsl(var(--shadow-color) / 0.08),
+    0 22px 40px -14px hsl(var(--shadow-color) / 0.18) !important;
 }
 
-/* Progress bar (if enabled) */
-[data-sonner-toast] [data-progress] {
-  border-radius: 0 0 16px 16px !important;
-  height: 3px !important;
+@media (prefers-reduced-motion: reduce) {
+
+  [data-sonner-toast][data-mounted="true"],
+  [data-sonner-toast][data-removed="true"] {
+    animation-duration: 0.01ms !important;
+  }
 }
 
 /* ==============================================
@@ -381,4 +503,140 @@
 .skeleton-pulse {
   @apply bg-gradient-to-r from-slate-200 via-slate-100 to-slate-200 animate-shimmer;
   background-size: 200% 100%;
+}
+/* ==============================================
+   STATUS LANGUAGE
+   The same five states the toasts use, available
+   to any surface. Set `--s` / `--s-tint` on a
+   wrapper and the children pick up the hue.
+   ============================================== */
+@layer components {
+  .status-info {
+    --s: hsl(var(--status-info));
+    --s-tint: hsl(var(--status-info-tint));
+  }
+
+  .status-positive {
+    --s: hsl(var(--status-positive));
+    --s-tint: hsl(var(--status-positive-tint));
+  }
+
+  .status-caution {
+    --s: hsl(var(--status-caution));
+    --s-tint: hsl(var(--status-caution-tint));
+  }
+
+  .status-critical {
+    --s: hsl(var(--status-critical));
+    --s-tint: hsl(var(--status-critical-tint));
+  }
+
+  .status-neutral {
+    --s: hsl(var(--status-neutral));
+    --s-tint: hsl(var(--status-neutral-tint));
+  }
+
+  /* Flat chip: tint field, hairline of the hue, text in the hue.
+     Replaces every `bg-gradient-to-r from-x-400 to-y-400` pill. */
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-md px-2 py-[3px] text-[11.5px] font-semibold whitespace-nowrap;
+    color: var(--s, hsl(var(--status-neutral)));
+    background: var(--s-tint, hsl(var(--status-neutral-tint)));
+    letter-spacing: -0.008em;
+  }
+
+  .chip-dot::before {
+    content: "";
+    width: 5px;
+    height: 5px;
+    border-radius: 999px;
+    background: currentColor;
+    flex: none;
+  }
+
+  /* Glyph tile — matches the toast icon exactly */
+  /* Flat tint, no outline. An inset ring around a small icon is the
+     single most common way an interface starts to look assembled. */
+  .glyph-tile {
+    @apply inline-flex items-center justify-center rounded-[9px];
+    color: var(--s, hsl(var(--status-neutral)));
+    background: var(--s-tint, hsl(var(--status-neutral-tint)));
+  }
+
+  /* Solid mark: a filled disc with a white glyph. Used where a status
+     needs to read at a glance against a photo or an avatar. */
+  .glyph-solid {
+    @apply inline-flex items-center justify-center rounded-full text-white;
+    background: var(--s, hsl(var(--status-neutral)));
+  }
+
+  /* Numerals and timestamps */
+  .num {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.03em;
+  }
+
+  .meta {
+    font-family: var(--font-mono);
+    @apply text-[11px] uppercase;
+    letter-spacing: 0.02em;
+    color: hsl(var(--muted-foreground));
+  }
+
+  .display {
+    font-family: var(--font-display);
+    letter-spacing: -0.022em;
+  }
+}
+
+/* ==============================================
+   ELEVATION
+   Layered, blue-tinted. One scale, three steps.
+   ============================================== */
+@layer utilities {
+  .elev-1 {
+    box-shadow:
+      0 1px 1px hsl(var(--shadow-color) / 0.04),
+      0 2px 4px -1px hsl(var(--shadow-color) / 0.05);
+  }
+
+  .elev-2 {
+    box-shadow:
+      0 1px 1px hsl(var(--shadow-color) / 0.04),
+      0 4px 8px -2px hsl(var(--shadow-color) / 0.06),
+      0 12px 24px -10px hsl(var(--shadow-color) / 0.10);
+  }
+
+  .elev-3 {
+    box-shadow:
+      0 1px 1px hsl(var(--shadow-color) / 0.04),
+      0 8px 16px -4px hsl(var(--shadow-color) / 0.08),
+      0 28px 56px -20px hsl(var(--shadow-color) / 0.20);
+  }
+}
+
+/* A single, once-only attention ring. Replaces `animate-pulse`
+   on badges, which never stops and makes the UI feel frantic. */
+@keyframes tb-ring {
+  0% {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+
+  70%,
+  100% {
+    transform: scale(2.1);
+    opacity: 0;
+  }
+}
+
+.attention-ring::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: inherit;
+  animation: tb-ring 1.8s cubic-bezier(0.16, 1, 0.3, 1) 2;
+  pointer-events: none;
 }

@@ -72,11 +72,11 @@ export default function Hero() {
                   <div className="text-sm text-slate-500">Active Talents</div>
                 </div>
                 <div className="text-center">
-                  <div className="text-2xl font-bold text-orange-500">500+</div>
+                  <div className="text-2xl font-bold text-status-caution">500+</div>
                   <div className="text-sm text-slate-500">Companies</div>
                 </div>
                 <div className="text-center">
-                  <div className="text-2xl font-bold text-green-600">95%</div>
+                  <div className="text-2xl font-bold text-status-positive">95%</div>
                   <div className="text-sm text-slate-500">Match Success</div>
                 </div>
               </div>
@@ -88,9 +88,9 @@ export default function Hero() {
                 <div className="space-y-6">
                   <div className="flex items-center justify-between">
                     <h3 className="text-lg font-semibold text-slate-900">
-                      AI <span className="text-orange-500">Matching</span> Process
+                      AI <span className="text-status-caution">Matching</span> Process
                     </h3>
-                    <div className="px-3 py-1 bg-orange-100 text-orange-700 text-xs font-semibold rounded-full border border-orange-200">
+                    <div className="px-3 py-1 bg-status-caution-tint text-status-caution text-xs font-semibold rounded-full border border-status-caution/25">
                       Active
                     </div>
                   </div>
@@ -109,25 +109,25 @@ export default function Hero() {
                     </div>
 
                     <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 bg-orange-50 rounded-lg flex items-center justify-center border border-orange-200">
-                        <Crosshair size={16} weight="regular" className="text-orange-500" />
+                      <div className="w-8 h-8 bg-status-caution-tint rounded-lg flex items-center justify-center border border-status-caution/25">
+                        <Crosshair size={16} weight="regular" className="text-status-caution" />
                       </div>
                       <div className="flex-1">
                         <div className="text-sm font-medium text-slate-900">Finding Matches</div>
                         <div className="w-full h-2 bg-slate-100 rounded-full mt-1">
-                          <div className="w-3/4 h-2 bg-orange-500 rounded-full"></div>
+                          <div className="w-3/4 h-2 bg-status-caution rounded-full"></div>
                         </div>
                       </div>
                     </div>
 
                     <div className="flex items-center gap-3">
                       <div className="w-8 h-8 bg-slate-50 rounded-lg flex items-center justify-center border border-slate-200">
-                        <TrendUp size={16} weight="regular" className="text-green-600" />
+                        <TrendUp size={16} weight="regular" className="text-status-positive" />
                       </div>
                       <div className="flex-1">
                         <div className="text-sm font-medium text-slate-900">Optimizing Results</div>
                         <div className="w-full h-2 bg-slate-100 rounded-full mt-1">
-                          <div className="w-1/2 h-2 bg-green-500 rounded-full"></div>
+                          <div className="w-1/2 h-2 bg-status-positive rounded-full"></div>
                         </div>
                       </div>
                     </div>
@@ -135,7 +135,7 @@ export default function Hero() {
 
                   <div className="pt-4 border-t border-slate-200">
                     <div className="text-sm text-slate-600">Match Confidence</div>
-                    <div className="text-2xl font-bold text-green-600">92%</div>
+                    <div className="text-2xl font-bold text-status-positive">92%</div>
                   </div>
                 </div>
               </div>

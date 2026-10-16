@@ -31,23 +31,23 @@ export default function ConfirmationModal({
       case 'danger':
         return {
           icon: XCircle,
-          iconBg: 'bg-red-100',
-          iconColor: 'text-red-600',
-          buttonClass: confirmButtonClass || 'bg-red-600 hover:bg-red-700',
+          iconBg: 'bg-status-critical-tint',
+          iconColor: 'text-status-critical',
+          buttonClass: confirmButtonClass || 'bg-status-critical hover:brightness-95',
         };
       case 'warning':
         return {
           icon: Warning,
-          iconBg: 'bg-orange-100',
-          iconColor: 'text-orange-600',
-          buttonClass: confirmButtonClass || 'bg-orange-600 hover:bg-orange-700',
+          iconBg: 'bg-status-caution-tint',
+          iconColor: 'text-status-caution',
+          buttonClass: confirmButtonClass || 'bg-status-caution hover:brightness-95',
         };
       case 'success':
         return {
           icon: CheckCircle,
-          iconBg: 'bg-green-100',
-          iconColor: 'text-green-600',
-          buttonClass: confirmButtonClass || 'bg-green-600 hover:bg-green-700',
+          iconBg: 'bg-status-positive-tint',
+          iconColor: 'text-status-positive',
+          buttonClass: confirmButtonClass || 'bg-status-positive hover:brightness-95',
         };
       default: // info
         return {

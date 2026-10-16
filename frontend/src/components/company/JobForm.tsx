@@ -150,8 +150,8 @@ const JobForm: React.FC<JobFormProps> = ({
       <Card padding="none" className="overflow-hidden">
         <div className="bg-slate-50 px-6 py-4 border-b border-slate-200">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-green-50 rounded-lg flex items-center justify-center shadow-sm border border-green-100">
-              <DollarSign className="h-5 w-5 text-green-600" />
+            <div className="w-10 h-10 bg-status-positive-tint rounded-lg flex items-center justify-center shadow-sm border border-status-positive/25">
+              <DollarSign className="h-5 w-5 text-status-positive" />
             </div>
             <div>
               <h2 className="text-lg font-bold text-slate-900">Compensation</h2>
@@ -187,8 +187,8 @@ const JobForm: React.FC<JobFormProps> = ({
       <Card padding="none" className="overflow-hidden">
         <div className="bg-slate-50 px-6 py-4 border-b border-slate-200">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-indigo-50 rounded-lg flex items-center justify-center shadow-sm border border-indigo-100">
-              <Briefcase className="h-5 w-5 text-indigo-600" />
+            <div className="w-10 h-10 bg-primary/[0.07] rounded-lg flex items-center justify-center shadow-sm border border-primary/15">
+              <Briefcase className="h-5 w-5 text-primary" />
             </div>
             <div>
               <h2 className="text-lg font-bold text-slate-900">Required Skills</h2>

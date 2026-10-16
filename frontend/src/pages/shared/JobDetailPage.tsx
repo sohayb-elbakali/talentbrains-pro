@@ -235,11 +235,11 @@ const JobDetailPage: React.FC = () => {
 
   const getStatusBadge = (status: string) => {
     const colors: Record<string, string> = {
-      pending: "bg-amber-100 text-amber-700",
+      pending: "bg-status-caution-tint text-status-caution",
       reviewed: "bg-blue-100 text-blue-700",
-      interview: "bg-purple-100 text-purple-700",
-      offer: "bg-green-100 text-green-700",
-      rejected: "bg-red-100 text-red-700",
+      interview: "bg-primary/10 text-primary",
+      offer: "bg-status-positive-tint text-status-positive",
+      rejected: "bg-status-critical-tint text-status-critical",
     };
     return colors[status.toLowerCase()] || "bg-slate-100 text-slate-700";
   };
@@ -291,7 +291,7 @@ const JobDetailPage: React.FC = () => {
                   <Calendar size={16} /> Posted {new Date(job.created_at).toLocaleDateString()}
                 </span>
                 {(job.salary_min || job.salary_max) && (
-                  <span className="flex items-center gap-1 text-green-600 font-medium">
+                  <span className="flex items-center gap-1 text-status-positive font-medium">
                     <CurrencyDollar size={16} />
                     {job.salary_min && job.salary_max
                       ? `${job.currency} ${job.salary_min.toLocaleString()} - ${job.salary_max.toLocaleString()}`
@@ -310,7 +310,7 @@ const JobDetailPage: React.FC = () => {
               <div className="w-32 h-10 bg-slate-100 animate-pulse rounded-lg" />
             ) : existingApplication ? (
               <div className="flex items-center gap-3">
-                <span className="px-4 py-2 bg-green-100 text-green-700 rounded-lg font-medium flex items-center gap-2">
+                <span className="px-4 py-2 bg-status-positive-tint text-status-positive rounded-lg font-medium flex items-center gap-2">
                   <CheckCircle size={18} weight="bold" />
                   Applied
                 </span>
@@ -386,7 +386,7 @@ const JobDetailPage: React.FC = () => {
 
               <div>
                 <label className="block text-slate-700 font-medium mb-1.5 text-sm">
-                  Cover Letter <span className="text-red-500">*</span>
+                  Cover Letter <span className="text-status-critical">*</span>
                 </label>
                 <textarea
                   className="w-full border border-slate-200 rounded-lg p-3 min-h-[100px] focus:border-blue-500 focus:ring-1 focus:ring-blue-100 resize-none"
@@ -399,7 +399,7 @@ const JobDetailPage: React.FC = () => {
 
               <div>
                 <label className="block text-slate-700 font-medium mb-1.5 text-sm">
-                  Resume <span className="text-red-500">*</span>
+                  Resume <span className="text-status-critical">*</span>
                 </label>
                 <div className="border-2 border-dashed border-slate-200 rounded-lg p-4 text-center hover:border-blue-300 transition-colors">
                   <input
@@ -414,7 +414,7 @@ const JobDetailPage: React.FC = () => {
                       <div className="flex items-center justify-center gap-2 text-blue-600">
                         <FileText size={20} />
                         <span className="font-medium">{resumeFile.name}</span>
-                        <CheckCircle size={18} className="text-green-500" />
+                        <CheckCircle size={18} className="text-status-positive" />
                       </div>
                     ) : (
                       <div className="flex items-center justify-center gap-2 text-slate-500">

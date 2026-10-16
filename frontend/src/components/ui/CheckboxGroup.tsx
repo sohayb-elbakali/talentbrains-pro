@@ -76,7 +76,7 @@ export default function CheckboxGroup({
                 })}
             </div>
             {error && (
-                <p className="mt-1 text-sm text-red-500 animate-fadeIn">{error}</p>
+                <p className="mt-1 text-sm text-status-critical animate-fadeIn">{error}</p>
             )}
             {helperText && !error && (
                 <p className="mt-1 text-sm text-slate-500">{helperText}</p>

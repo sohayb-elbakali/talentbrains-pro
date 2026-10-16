@@ -34,12 +34,12 @@ export default function TalentDashboard() {
 
   const getStatusBadge = (status: string) => {
     const styles = {
-      pending: "bg-amber-50 text-amber-600 border-amber-100",
+      pending: "bg-status-caution-tint text-status-caution border-status-caution/25",
       reviewed: "bg-blue-50 text-blue-600 border-blue-100",
-      interview: "bg-purple-50 text-purple-600 border-purple-100",
-      offer: "bg-emerald-50 text-emerald-600 border-emerald-100",
-      accepted: "bg-emerald-100 text-emerald-700 border-emerald-200",
-      rejected: "bg-red-50 text-red-600 border-red-100",
+      interview: "bg-primary/[0.07] text-primary border-primary/10",
+      offer: "bg-status-positive-tint text-status-positive border-status-positive/25",
+      accepted: "bg-status-positive-tint text-status-positive border-status-positive/25",
+      rejected: "bg-status-critical-tint text-status-critical border-status-critical/25",
     };
     const style = styles[status as keyof typeof styles] || "bg-slate-50 text-slate-500 border-slate-100";
     return (
@@ -65,8 +65,8 @@ export default function TalentDashboard() {
     return (
       <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-8">
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-8 text-center max-w-md">
-          <div className="w-16 h-16 bg-gradient-to-br from-amber-100 to-orange-100 rounded-full flex items-center justify-center mx-auto mb-4">
-            <WifiX size={32} className="text-amber-600" weight="duotone" />
+          <div className="w-16 h-16 bg-status-caution-tint rounded-full flex items-center justify-center mx-auto mb-4">
+            <WifiX size={32} className="text-status-caution" weight="duotone" />
           </div>
           <h3 className="text-lg font-semibold text-slate-900 mb-2">
             {!isOnline ? "You're Offline" : 'Unable to Load Dashboard'}
@@ -259,7 +259,7 @@ export default function TalentDashboard() {
                 <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-10 -mt-10 blur-xl" />
 
                 <h3 className="font-bold text-lg mb-1 relative z-10">Profile Strength</h3>
-                <p className="text-blue-100 text-xs mb-5 relative z-10 max-w-[80%]">Complete your profile to unlock full visibility.</p>
+                <p className="text-white/75 text-xs mb-5 relative z-10 max-w-[80%]">Complete your profile to unlock full visibility.</p>
 
                 <div className="flex items-end justify-between mb-2 relative z-10">
                   <span className="text-4xl font-bold tracking-tight">85%</span>

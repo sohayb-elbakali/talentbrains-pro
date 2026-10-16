@@ -91,7 +91,7 @@ const CreateJobPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-purple-50 via-white to-blue-50 py-8">
+    <div className="min-h-screen bg-slate-50 py-8">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -99,18 +99,15 @@ const CreateJobPage: React.FC = () => {
           className="mb-8"
         >
           <div className="flex items-center gap-4 mb-4">
-            <div className="relative">
-              <div className="absolute inset-0 bg-gradient-to-br from-purple-400 to-blue-400 rounded-2xl blur opacity-30"></div>
-              <div className="relative w-16 h-16 bg-gradient-to-br from-purple-100 to-blue-100 rounded-2xl flex items-center justify-center border-2 border-white shadow-lg">
-                <Briefcase className="h-8 w-8 text-purple-600" />
-              </div>
+            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 ring-1 ring-primary/15">
+              <Briefcase className="h-5 w-5 text-primary" strokeWidth={2.1} />
             </div>
             <div>
-              <h1 className="text-4xl font-bold text-gray-900 bg-gradient-to-r from-purple-600 to-blue-600 bg-clip-text text-transparent">
-                Create a New Job Posting
+              <h1 className="display text-[30px] font-bold leading-none tracking-tighter text-slate-900">
+                Create a job posting
               </h1>
-              <p className="text-gray-600 text-lg mt-1">
-                Fill out the details below to find your next great hire
+              <p className="mt-2 text-[14px] text-slate-500">
+                Fill out the details below to find your next great hire.
               </p>
             </div>
           </div>

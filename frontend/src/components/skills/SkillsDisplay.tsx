@@ -67,39 +67,39 @@ export default function SkillsDisplay({
       badgeBorder: string;
     }> = {
       1: {
-        cardBg: "bg-gradient-to-br from-amber-50/80 to-orange-50/60",
-        cardBorder: "border-amber-200/60",
-        badgeBg: "bg-amber-100/80",
-        badgeText: "text-amber-700",
-        badgeBorder: "border-amber-300/50"
+        cardBg: "bg-status-caution-tint",
+        cardBorder: "border-status-caution/25/60",
+        badgeBg: "bg-status-caution-tint/80",
+        badgeText: "text-status-caution",
+        badgeBorder: "border-status-caution/25/50"
       },
       2: {
-        cardBg: "bg-gradient-to-br from-emerald-50/80 to-green-50/60",
-        cardBorder: "border-emerald-200/60",
-        badgeBg: "bg-emerald-100/80",
-        badgeText: "text-emerald-700",
-        badgeBorder: "border-emerald-300/50"
+        cardBg: "bg-status-positive-tint",
+        cardBorder: "border-status-positive/25/60",
+        badgeBg: "bg-status-positive-tint/80",
+        badgeText: "text-status-positive",
+        badgeBorder: "border-status-positive/25/50"
       },
       3: {
-        cardBg: "bg-gradient-to-br from-blue-50/80 to-indigo-50/60",
+        cardBg: "bg-status-info-tint",
         cardBorder: "border-blue-200/60",
         badgeBg: "bg-blue-100/80",
         badgeText: "text-blue-700",
         badgeBorder: "border-blue-300/50"
       },
       4: {
-        cardBg: "bg-gradient-to-br from-violet-50/80 to-purple-50/60",
-        cardBorder: "border-violet-200/60",
-        badgeBg: "bg-violet-100/80",
-        badgeText: "text-violet-700",
-        badgeBorder: "border-violet-300/50"
+        cardBg: "bg-slate-50",
+        cardBorder: "border-primary/20",
+        badgeBg: "bg-primary/10/80",
+        badgeText: "text-primary",
+        badgeBorder: "border-primary/25"
       },
       5: {
-        cardBg: "bg-gradient-to-br from-indigo-50/80 to-blue-50/60",
-        cardBorder: "border-indigo-200/60",
-        badgeBg: "bg-indigo-100/80",
-        badgeText: "text-indigo-700",
-        badgeBorder: "border-indigo-300/50"
+        cardBg: "bg-status-info-tint",
+        cardBorder: "border-primary/20/60",
+        badgeBg: "bg-primary/10/80",
+        badgeText: "text-primary",
+        badgeBorder: "border-primary/25"
       },
     };
     return levelColors[level] || levelColors[3];
@@ -160,7 +160,7 @@ export default function SkillsDisplay({
                     {profLabel}
                   </span>
                   {isRequired !== undefined && (
-                    <span className={`text-[10px] font-medium ${isRequired ? "text-rose-500/80" : "text-slate-400"}`}>
+                    <span className={`text-[10px] font-medium ${isRequired ? "text-status-critical/80" : "text-slate-400"}`}>
                       {isRequired ? "Required" : "Optional"}
                     </span>
                   )}
@@ -171,7 +171,7 @@ export default function SkillsDisplay({
                   {[1, 2, 3, 4, 5].map((star) => (
                     <svg
                       key={star}
-                      className={`w-3.5 h-3.5 transition-colors ${star <= proficiencyLevel ? "text-amber-400 fill-amber-400" : "text-slate-300/60"}`}
+                      className={`w-3.5 h-3.5 transition-colors ${star <= proficiencyLevel ? "text-status-caution fill-status-caution" : "text-slate-300/60"}`}
                       fill={star <= proficiencyLevel ? "currentColor" : "none"}
                       stroke="currentColor"
                       viewBox="0 0 24 24"
@@ -240,7 +240,7 @@ export default function SkillsDisplay({
                 {isRequired !== undefined && (
                   <span className={`
                     text-[10px] font-medium mt-1
-                    ${isRequired ? "text-rose-500/70" : "text-slate-400/80"}
+                    ${isRequired ? "text-status-critical/70" : "text-slate-400/80"}
                   `}>
                     {isRequired ? "Required" : "Optional"}
                   </span>
@@ -252,7 +252,7 @@ export default function SkillsDisplay({
                     <svg
                       key={star}
                       className={`w-3.5 h-3.5 transition-all duration-200 ${star <= proficiencyLevel
-                        ? "text-amber-400 fill-amber-400 drop-shadow-sm"
+                        ? "text-status-caution fill-status-caution drop-shadow-sm"
                         : "text-slate-300/50"
                         } ${star <= proficiencyLevel ? "group-hover:scale-110" : ""}`}
                       fill={star <= proficiencyLevel ? "currentColor" : "none"}

@@ -59,8 +59,8 @@ export default function AdminProfilePage() {
         >
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-4">
-              <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center">
-                <Shield className="h-8 w-8 text-red-600" />
+              <div className="w-16 h-16 bg-status-critical-tint rounded-full flex items-center justify-center">
+                <Shield className="h-8 w-8 text-status-critical" />
               </div>
               <div>
                 <h1 className="text-2xl font-bold text-gray-900">Admin Profile</h1>
@@ -69,7 +69,7 @@ export default function AdminProfilePage() {
             </div>
             <button
               onClick={() => setIsEditing(!isEditing)}
-              className="flex items-center space-x-2 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
+              className="flex items-center space-x-2 px-4 py-2 bg-status-critical text-white rounded-lg hover:brightness-95 transition-colors"
             >
               <Edit className="h-4 w-4" />
               <span>{isEditing ? 'Cancel' : 'Edit Profile'}</span>
@@ -98,7 +98,7 @@ export default function AdminProfilePage() {
                   type="text"
                   value={editData.full_name}
                   onChange={(e) => setEditData({ ...editData, full_name: e.target.value })}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-status-critical focus:border-transparent"
                   placeholder="Enter your full name"
                 />
               ) : (
@@ -119,7 +119,7 @@ export default function AdminProfilePage() {
                   type="email"
                   value={editData.email}
                   onChange={(e) => setEditData({ ...editData, email: e.target.value })}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-status-critical focus:border-transparent"
                   placeholder="Enter your email"
                 />
               ) : (
@@ -135,8 +135,8 @@ export default function AdminProfilePage() {
                 <Shield className="h-4 w-4 inline mr-2" />
                 Role
               </label>
-              <p className="text-gray-900 bg-red-50 px-3 py-2 rounded-lg flex items-center">
-                <span className="px-2 py-1 bg-red-100 text-red-800 text-xs font-medium rounded-full mr-2">
+              <p className="text-gray-900 bg-status-critical-tint px-3 py-2 rounded-lg flex items-center">
+                <span className="px-2 py-1 bg-status-critical-tint text-status-critical text-xs font-medium rounded-full mr-2">
                   ADMIN
                 </span>
                 System Administrator
@@ -149,8 +149,8 @@ export default function AdminProfilePage() {
                 <CheckCircle className="h-4 w-4 inline mr-2" />
                 Account Status
               </label>
-              <p className="text-gray-900 bg-green-50 px-3 py-2 rounded-lg flex items-center">
-                <span className="px-2 py-1 bg-green-100 text-green-800 text-xs font-medium rounded-full mr-2">
+              <p className="text-gray-900 bg-status-positive-tint px-3 py-2 rounded-lg flex items-center">
+                <span className="px-2 py-1 bg-status-positive-tint text-status-positive text-xs font-medium rounded-full mr-2">
                   ACTIVE
                 </span>
                 Account Active
@@ -192,7 +192,7 @@ export default function AdminProfilePage() {
               <button
                 onClick={handleSave}
                 disabled={loading}
-                className="px-6 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors disabled:opacity-50"
+                className="px-6 py-2 bg-status-critical text-white rounded-lg hover:brightness-95 transition-colors disabled:opacity-50"
               >
                 {loading ? 'Saving...' : 'Save Changes'}
               </button>
@@ -215,20 +215,20 @@ export default function AdminProfilePage() {
         >
           <h2 className="text-lg font-semibold text-gray-900 mb-4">Administrator Privileges</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="flex items-center space-x-3 p-3 bg-red-50 rounded-lg">
-              <CheckCircle className="h-5 w-5 text-red-600" />
+            <div className="flex items-center space-x-3 p-3 bg-status-critical-tint rounded-lg">
+              <CheckCircle className="h-5 w-5 text-status-critical" />
               <span className="text-gray-900">Full System Access</span>
             </div>
-            <div className="flex items-center space-x-3 p-3 bg-red-50 rounded-lg">
-              <CheckCircle className="h-5 w-5 text-red-600" />
+            <div className="flex items-center space-x-3 p-3 bg-status-critical-tint rounded-lg">
+              <CheckCircle className="h-5 w-5 text-status-critical" />
               <span className="text-gray-900">User Management</span>
             </div>
-            <div className="flex items-center space-x-3 p-3 bg-red-50 rounded-lg">
-              <CheckCircle className="h-5 w-5 text-red-600" />
+            <div className="flex items-center space-x-3 p-3 bg-status-critical-tint rounded-lg">
+              <CheckCircle className="h-5 w-5 text-status-critical" />
               <span className="text-gray-900">Content Moderation</span>
             </div>
-            <div className="flex items-center space-x-3 p-3 bg-red-50 rounded-lg">
-              <CheckCircle className="h-5 w-5 text-red-600" />
+            <div className="flex items-center space-x-3 p-3 bg-status-critical-tint rounded-lg">
+              <CheckCircle className="h-5 w-5 text-status-critical" />
               <span className="text-gray-900">System Analytics</span>
             </div>
           </div>

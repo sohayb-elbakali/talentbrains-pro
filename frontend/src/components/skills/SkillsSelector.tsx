@@ -17,11 +17,11 @@ interface SkillsSelectorProps {
 }
 
 const PROFICIENCY_LEVELS = [
-  { value: 1, label: "Beginner", description: "Just starting out", color: "text-amber-600" },
-  { value: 2, label: "Intermediate", description: "Some experience", color: "text-emerald-600" },
+  { value: 1, label: "Beginner", description: "Just starting out", color: "text-status-caution" },
+  { value: 2, label: "Intermediate", description: "Some experience", color: "text-status-positive" },
   { value: 3, label: "Advanced", description: "Proficient", color: "text-blue-600" },
-  { value: 4, label: "Expert", description: "Highly skilled", color: "text-violet-600" },
-  { value: 5, label: "Master", description: "Industry expert", color: "text-indigo-600" },
+  { value: 4, label: "Expert", description: "Highly skilled", color: "text-primary" },
+  { value: 5, label: "Master", description: "Industry expert", color: "text-primary" },
 ];
 
 export default function SkillsSelector({
@@ -129,7 +129,7 @@ export default function SkillsSelector({
       </div>
 
       {/* Available Skills - Compact Grid */}
-      <div className="bg-gradient-to-br from-slate-50 to-gray-50 rounded-xl p-4 border border-gray-100">
+      <div className="bg-slate-50 rounded-xl p-4 border border-gray-100">
         <p className="text-xs font-semibold text-gray-600 mb-2.5 flex items-center gap-1.5 uppercase tracking-wide">
           <Sparkles className="h-3.5 w-3.5 text-primary" />
           <span>Available Skills</span>
@@ -159,7 +159,7 @@ export default function SkillsSelector({
       </div>
 
       {/* Add Custom Skill - Compact */}
-      <div className="bg-gradient-to-br from-blue-50/80 to-indigo-50/50 rounded-xl p-3 border border-blue-100/80">
+      <div className="bg-slate-50 rounded-xl p-3 border border-blue-100/80">
         <label className="block text-xs font-semibold text-gray-700 mb-2 flex items-center gap-1.5">
           <Plus className="h-3.5 w-3.5 text-primary" />
           <span>Add Custom Skill</span>
@@ -192,14 +192,14 @@ export default function SkillsSelector({
       {/* Selected Skills - Cute & Pro Design */}
       <div className="relative bg-white rounded-xl p-4 border border-slate-200 shadow-sm overflow-hidden">
         {/* Subtle decorative elements */}
-        <div className="absolute top-0 right-0 w-20 h-20 bg-gradient-to-bl from-blue-50 to-transparent rounded-bl-full opacity-60"></div>
-        <div className="absolute bottom-0 left-0 w-16 h-16 bg-gradient-to-tr from-emerald-50 to-transparent rounded-tr-full opacity-50"></div>
+        <div className="absolute top-0 right-0 w-20 h-20 bg-transparent rounded-bl-full opacity-60"></div>
+        <div className="absolute bottom-0 left-0 w-16 h-16 bg-transparent rounded-tr-full opacity-50"></div>
 
         <div className="relative z-10">
           {/* Header */}
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-2">
-              <div className="w-7 h-7 bg-gradient-to-br from-emerald-400 to-emerald-500 rounded-lg flex items-center justify-center shadow-sm">
+              <div className="w-7 h-7 bg-status-positive rounded-lg flex items-center justify-center shadow-sm">
                 <svg className="h-4 w-4 text-white" fill="currentColor" viewBox="0 0 20 20">
                   <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
                 </svg>
@@ -210,8 +210,8 @@ export default function SkillsSelector({
               </div>
             </div>
             <span className={`px-2.5 py-1 rounded-full text-xs font-bold transition-all ${selectedSkills.length >= maxSkills
-              ? "bg-gradient-to-r from-rose-500 to-pink-500 text-white"
-              : "bg-gradient-to-r from-emerald-400 to-emerald-500 text-white shadow-sm"
+              ? "bg-status-critical text-white"
+              : "bg-status-positive text-white shadow-sm"
               }`}>
               {selectedSkills.length}/{maxSkills}
             </span>
@@ -226,7 +226,7 @@ export default function SkillsSelector({
                   <div
                     key={skill.skill_name}
                     className={`rounded-xl p-2.5 border transition-all duration-200 hover:shadow-sm group ${skill.is_primary
-                      ? "bg-gradient-to-br from-blue-50 to-indigo-50/50 border-blue-200"
+                      ? "bg-slate-50 border-blue-200"
                       : "bg-white border-gray-100 hover:border-gray-200"
                       }`}
                   >
@@ -238,7 +238,7 @@ export default function SkillsSelector({
                       <button
                         type="button"
                         onClick={() => handleRemoveSkill(skill.skill_name)}
-                        className="text-gray-400 hover:text-rose-500 hover:bg-rose-50 p-1 rounded-md transition-colors opacity-0 group-hover:opacity-100"
+                        className="text-gray-400 hover:text-status-critical hover:bg-status-critical-tint p-1 rounded-md transition-colors opacity-0 group-hover:opacity-100"
                         title="Remove skill"
                       >
                         <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -259,7 +259,7 @@ export default function SkillsSelector({
                           >
                             <svg
                               className={`w-4 h-4 transition-all ${star <= skill.proficiency_level
-                                ? "text-amber-400 fill-amber-400 drop-shadow-sm"
+                                ? "text-status-caution fill-status-caution drop-shadow-sm"
                                 : "text-gray-300 hover:text-gray-400"
                                 }`}
                               fill={star <= skill.proficiency_level ? "currentColor" : "none"}
@@ -283,7 +283,7 @@ export default function SkillsSelector({
             <div className="text-center py-8">
               <div className="relative inline-block mb-3">
                 <div className="absolute inset-0 bg-primary/20 rounded-full blur-lg animate-pulse"></div>
-                <div className="relative w-14 h-14 bg-gradient-to-br from-blue-50 to-blue-100 rounded-full flex items-center justify-center border border-blue-200/50">
+                <div className="relative w-14 h-14 bg-primary/10 rounded-full flex items-center justify-center border border-blue-200/50">
                   <Star className="h-6 w-6 text-primary" />
                 </div>
               </div>

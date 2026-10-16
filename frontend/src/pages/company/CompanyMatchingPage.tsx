@@ -80,8 +80,8 @@ export const CompanyMatchingPage = () => {
 
         {/* Error State */}
         {error && (
-          <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-8">
-            <p className="text-red-800">
+          <div className="bg-status-critical-tint border border-status-critical/25 rounded-lg p-4 mb-8">
+            <p className="text-status-critical">
               Error: {error instanceof Error ? error.message : 'Failed to fetch matches'}
             </p>
           </div>
