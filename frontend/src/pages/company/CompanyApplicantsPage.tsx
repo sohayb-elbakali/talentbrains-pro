@@ -1,5 +1,5 @@
 import { Briefcase, CaretRight, MapPin, Users, WarningCircle, X } from "@phosphor-icons/react";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "../../hooks/useAuth";
@@ -69,6 +69,14 @@ const CompanyApplicantsPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const { applicationFilters, setApplicationFilters, resetApplicationFilters } = useFilterStore();
   const jobId = searchParams.get("job");
+  const stageParam = searchParams.get("status");
+
+  // Links like /company/applicants?status=pending open on that stage.
+  useEffect(() => {
+    const stage = STAGES.find((s) => s.key === stageParam);
+    if (stage) setApplicationFilters({ status: stage.statuses });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stageParam]);
 
   const { data: applications = [], isLoading, error } = useQuery<Application[]>({
     queryKey: ["company-applicants", profile?.id, jobId],

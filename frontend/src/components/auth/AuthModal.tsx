@@ -1,50 +1,97 @@
-import { AnimatePresence, motion } from 'framer-motion';
-import { Buildings, Eye, EyeSlash, X, ArrowRight, User, Envelope, Lock, UserCircle, WifiX, ArrowClockwise } from '@phosphor-icons/react';
+import { AnimatePresence, motion } from "framer-motion";
+import {
+  ArrowClockwise,
+  ArrowRight,
+  Brain,
+  Buildings,
+  CheckCircle,
+  Envelope,
+  Eye,
+  EyeSlash,
+  Lock,
+  User,
+  UserCircle,
+  WifiX,
+  X,
+} from "@phosphor-icons/react";
 import React, { useEffect, useState } from "react";
-import { createPortal } from 'react-dom';
+import { createPortal } from "react-dom";
 import { notify } from "../../utils/notify";
-import { useNavigate } from 'react-router-dom';
-import { useAuth } from '../../hooks/useAuth';
-import { useNetworkStatus } from '../../hooks/useNetworkResilience';
-import Button from '../ui/Button';
-import Input from '../ui/Input';
-import { cn } from '../../lib/utils';
-import { AuthFormLoadingSkeleton } from './AuthModalSkeleton';
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "../../hooks/useAuth";
+import { useNetworkStatus } from "../../hooks/useNetworkResilience";
+import Button from "../ui/Button";
+import Input from "../ui/Input";
+import { cn } from "../../lib/utils";
+import { AuthFormLoadingSkeleton } from "./AuthModalSkeleton";
 
 interface AuthModalProps {
-  isOpen: boolean
-  onClose: () => void
-  defaultMode?: 'signin' | 'signup'
+  isOpen: boolean;
+  onClose: () => void;
+  defaultMode?: "signin" | "signup";
+  defaultUserType?: "talent" | "company";
 }
 
-export default function AuthModal({ isOpen, onClose, defaultMode = 'signin' }: AuthModalProps) {
-  const [mode, setMode] = useState<'signin' | 'signup'>(defaultMode)
-  const [userType, setUserType] = useState<'talent' | 'company'>('talent')
-  const [formData, setFormData] = useState({
-    email: '',
-    password: '',
-    confirmPassword: '',
-    fullName: '',
-    companyName: ''
-  })
-  const [errors, setErrors] = useState<Record<string, string>>({})
-  const [showPassword, setShowPassword] = useState(false)
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false)
-  const [isSubmitting, setIsSubmitting] = useState(false)
-  const [submissionError, setSubmissionError] = useState<string | null>(null)
-  const [retryCount, setRetryCount] = useState(0)
+const SIDE_COPY = {
+  signin: {
+    title: "Welcome back.",
+    text: "Pick up where you left off: your matches, applications and pipeline are waiting.",
+    points: ["Your matches, updated", "Every application in one place", "Clear next steps"],
+  },
+  talent: {
+    title: "Get matched on what you can do.",
+    text: "Build your profile once and see which jobs fit you, and why.",
+    points: ["Match scores with reasons", "Star your best skills", "Track every application"],
+  },
+  company: {
+    title: "Hire for skills, faster.",
+    text: "Post a job and get talents ranked by how well they fit it.",
+    points: ["Ranked candidate matches", "A tidy hiring pipeline", "Analytics from real data"],
+  },
+};
 
-  const { signIn, signUp, loading, isAuthenticated, profile } = useAuth()
-  const { isOnline, networkStatus } = useNetworkStatus()
-  const navigate = useNavigate()
+function passwordStrength(pw: string) {
+  let s = 0;
+  if (pw.length >= 8) s++;
+  if (/[A-Z]/.test(pw) && /[a-z]/.test(pw)) s++;
+  if (/\d/.test(pw)) s++;
+  if (/[^A-Za-z0-9]/.test(pw)) s++;
+  const labels = ["Too short", "Weak", "Okay", "Good", "Strong"];
+  const colors = ["bg-red-400", "bg-red-400", "bg-slate-400", "bg-blue-500", "bg-emerald-500"];
+  const score = pw.length < 6 ? 0 : Math.max(1, s);
+  return { score, label: labels[score], color: colors[score] };
+}
+
+export default function AuthModal({ isOpen, onClose, defaultMode = "signin", defaultUserType = "talent" }: AuthModalProps) {
+  const [mode, setMode] = useState<"signin" | "signup">(defaultMode);
+  const [userType, setUserType] = useState<"talent" | "company">(defaultUserType);
+  const [formData, setFormData] = useState({
+    email: "",
+    password: "",
+    confirmPassword: "",
+    fullName: "",
+    companyName: "",
+  });
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submissionError, setSubmissionError] = useState<string | null>(null);
+  const [retryCount, setRetryCount] = useState(0);
+
+  const { signIn, signUp, loading, isAuthenticated, profile } = useAuth();
+  const { isOnline } = useNetworkStatus();
+  const navigate = useNavigate();
 
   useEffect(() => {
     if (isOpen) {
       setMode(defaultMode);
+      setUserType(defaultUserType);
       setErrors({});
-      setFormData(prev => ({ ...prev, password: '', confirmPassword: '' }));
+      setSubmissionError(null);
+      setFormData((prev) => ({ ...prev, password: "", confirmPassword: "" }));
     }
-  }, [isOpen, defaultMode]);
+  }, [isOpen, defaultMode, defaultUserType]);
 
   useEffect(() => {
     if (isOpen && isAuthenticated) {
@@ -52,61 +99,71 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'signin' }: A
     }
   }, [isAuthenticated, isOpen, onClose]);
 
+  // Escape closes; lock page scroll while open
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !isSubmitting && onClose();
+    document.addEventListener("keydown", onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prev;
+    };
+  }, [isOpen, isSubmitting, onClose]);
+
+  const switchMode = (m: "signin" | "signup") => {
+    setMode(m);
+    setErrors({});
+    setSubmissionError(null);
+  };
+
   const validateForm = () => {
-    const newErrors: Record<string, string> = {}
+    const newErrors: Record<string, string> = {};
 
     if (!formData.email) {
-      newErrors.email = 'Email is required'
+      newErrors.email = "Enter your email";
     } else if (!/\S+@\S+\.\S+/.test(formData.email)) {
-      newErrors.email = 'Email is invalid'
+      newErrors.email = "That email doesn't look right";
     }
 
     if (!formData.password) {
-      newErrors.password = 'Password is required'
+      newErrors.password = "Enter your password";
     } else if (formData.password.length < 6) {
-      newErrors.password = 'Password must be at least 6 characters'
+      newErrors.password = "Use at least 6 characters";
     }
 
-    if (mode === 'signup') {
-      if (!formData.fullName) {
-        newErrors.fullName = 'Full name is required'
-      }
-
-      if (formData.password !== formData.confirmPassword) {
-        newErrors.confirmPassword = 'Passwords do not match'
-      }
-
-      if (userType === 'company' && !formData.companyName) {
-        newErrors.companyName = 'Company name is required'
-      }
+    if (mode === "signup") {
+      if (!formData.fullName) newErrors.fullName = "Enter your name";
+      if (formData.password !== formData.confirmPassword) newErrors.confirmPassword = "Passwords don't match";
+      if (userType === "company" && !formData.companyName) newErrors.companyName = "Enter your company name";
     }
 
-    setErrors(newErrors)
-    return Object.keys(newErrors).length === 0
-  }
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
+    e.preventDefault();
 
-    if (!validateForm()) return
+    if (!validateForm()) return;
 
-    // Check network status before attempting submission
     if (!isOnline) {
-      setSubmissionError('No internet connection. Please check your network and try again.')
-      notify.showError('No internet connection')
-      return
+      setSubmissionError("No internet connection. Please check your network and try again.");
+      notify.showError("No internet connection");
+      return;
     }
 
-    setIsSubmitting(true)
-    setSubmissionError(null)
+    setIsSubmitting(true);
+    setSubmissionError(null);
 
-    const maxRetries = 2
-    let attempt = 0
+    const maxRetries = 2;
+    let attempt = 0;
 
     const attemptSubmission = async (): Promise<boolean> => {
       try {
-        if (mode === 'signin') {
-          const result = await signIn(formData.email, formData.password)
+        if (mode === "signin") {
+          const result = await signIn(formData.email, formData.password);
           if (result && result.success) {
             onClose();
             setTimeout(() => {
@@ -120,322 +177,362 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'signin' }: A
                 navigate("/dashboard");
               }
             }, 500);
-            return true
+            return true;
           } else {
-            // Check if it's a network error
-            const errorMessage = result?.error?.message || ''
-            if (errorMessage.includes('fetch') || errorMessage.includes('network') || !navigator.onLine) {
-              throw new Error('Network error')
+            const errorMessage = result?.error?.message || "";
+            if (errorMessage.includes("fetch") || errorMessage.includes("network") || !navigator.onLine) {
+              throw new Error("Network error");
             }
-            notify.showError(errorMessage || 'Sign in failed')
-            return false
+            notify.showError(errorMessage || "Sign in failed");
+            return false;
           }
         } else {
           const userData: any = {
             full_name: formData.fullName,
             role: userType,
           };
-          if (userType === 'company') {
+          if (userType === "company") {
             userData.company_name = formData.companyName;
           }
 
-          const result = await signUp(formData.email, formData.password, userData)
+          const result = await signUp(formData.email, formData.password, userData);
           if (result && result.success) {
-            onClose()
-            navigate('/profile-completion')
-            return true
+            onClose();
+            navigate("/profile-completion");
+            return true;
           } else {
-            const errorMessage = result?.error?.message || ''
-            if (errorMessage.includes('fetch') || errorMessage.includes('network') || !navigator.onLine) {
-              throw new Error('Network error')
+            const errorMessage = result?.error?.message || "";
+            if (errorMessage.includes("fetch") || errorMessage.includes("network") || !navigator.onLine) {
+              throw new Error("Network error");
             }
-            notify.showError(errorMessage || 'Sign up failed. Please try again.')
-            return false
+            notify.showError(errorMessage || "Sign up failed. Please try again.");
+            return false;
           }
         }
       } catch (error: any) {
-        // If network error and we haven't exceeded retries, try again
-        if (attempt < maxRetries && (error.message === 'Network error' || !navigator.onLine)) {
-          attempt++
-          setRetryCount(attempt)
-          console.log(`Auth attempt ${attempt} failed, retrying...`)
-          // Wait before retrying with exponential backoff
-          await new Promise(resolve => setTimeout(resolve, 1000 * Math.pow(2, attempt - 1)))
+        if (attempt < maxRetries && (error.message === "Network error" || !navigator.onLine)) {
+          attempt++;
+          setRetryCount(attempt);
+          await new Promise((resolve) => setTimeout(resolve, 1000 * Math.pow(2, attempt - 1)));
           if (navigator.onLine) {
-            return attemptSubmission()
+            return attemptSubmission();
           }
         }
 
-        // Final failure
-        setSubmissionError('Connection error. Please check your network and try again.')
-        notify.showError('Connection error. Please try again.')
-        return false
+        setSubmissionError("Connection error. Please check your network and try again.");
+        notify.showError("Connection error. Please try again.");
+        return false;
       }
-    }
+    };
 
-    await attemptSubmission()
-    setIsSubmitting(false)
-    setRetryCount(0)
-  }
+    await attemptSubmission();
+    setIsSubmitting(false);
+    setRetryCount(0);
+  };
 
   const handleInputChange = (field: string, value: string) => {
-    setFormData(prev => ({ ...prev, [field]: value }))
-    if (errors[field]) {
-      setErrors(prev => ({ ...prev, [field]: '' }))
-    }
-    // Clear submission error when user starts typing again
-    if (submissionError) {
-      setSubmissionError(null)
-    }
-  }
+    setFormData((prev) => ({ ...prev, [field]: value }));
+    if (errors[field]) setErrors((prev) => ({ ...prev, [field]: "" }));
+    if (submissionError) setSubmissionError(null);
+  };
 
-  if (!isOpen) return null
+  if (!isOpen) return null;
+
+  const copy = mode === "signin" ? SIDE_COPY.signin : SIDE_COPY[userType];
+  const strength = passwordStrength(formData.password);
 
   return createPortal(
-    <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center z-[9999] p-4">
-      <AnimatePresence>
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0, scale: 0.95 }}
-          transition={{ duration: 0.2 }}
-          className="w-full max-w-md max-h-[90vh] bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden relative flex flex-col"
-          style={{ maxHeight: '90vh' }}
-        >
-          {/* Offline Banner */}
+    <div
+      className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-[9999] p-4"
+      onMouseDown={(e) => e.target === e.currentTarget && !isSubmitting && onClose()}
+    >
+      <motion.div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="auth-title"
+        initial={{ opacity: 0, scale: 0.96, y: 8 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        transition={{ duration: 0.2 }}
+        className="w-full max-w-4xl max-h-[92vh] bg-white rounded-2xl shadow-2xl overflow-hidden relative grid grid-cols-1 md:grid-cols-[0.9fr_1fr]"
+      >
+        {/* Left: brand panel */}
+        <div className="relative isolate hidden md:flex flex-col justify-between overflow-hidden bg-gradient-to-br from-blue-600 via-blue-700 to-slate-900 p-9 text-white">
+          <div
+            className="absolute inset-0 -z-10 opacity-25 [mask-image:radial-gradient(ellipse_at_top_left,black,transparent_70%)]"
+            style={{ backgroundImage: "radial-gradient(rgb(255 255 255 / 0.5) 1px, transparent 1px)", backgroundSize: "18px 18px" }}
+            aria-hidden
+          />
+          <div className="absolute -bottom-24 -right-16 w-72 h-72 rounded-full bg-emerald-400/30 blur-3xl -z-10" aria-hidden />
+
+          <div className="flex items-center gap-2">
+            <span className="w-9 h-9 rounded-lg bg-white/15 border border-white/20 flex items-center justify-center">
+              <Brain size={20} />
+            </span>
+            <span className="text-lg font-semibold">TalentBrains</span>
+          </div>
+
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={mode === "signin" ? "signin" : userType}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.25 }}
+            >
+              <h2 className="text-3xl font-bold leading-tight tracking-tight">{copy.title}</h2>
+              <p className="mt-3 text-blue-100 leading-relaxed">{copy.text}</p>
+              <ul className="mt-6 space-y-3">
+                {copy.points.map((p) => (
+                  <li key={p} className="flex items-center gap-2.5 text-sm">
+                    <CheckCircle size={18} weight="fill" className="text-emerald-300 flex-shrink-0" />
+                    {p}
+                  </li>
+                ))}
+              </ul>
+            </motion.div>
+          </AnimatePresence>
+
+          {/* Mini match preview */}
+          <div className="rounded-xl bg-white/10 border border-white/15 backdrop-blur p-4 flex items-center gap-3">
+            <div className="w-10 h-10 rounded-full bg-white text-blue-700 font-bold text-sm flex items-center justify-center">92%</div>
+            <div className="min-w-0">
+              <p className="text-sm font-semibold">Strong match</p>
+              <p className="text-xs text-blue-100 truncate">React · TypeScript · 5 yrs experience</p>
+            </div>
+          </div>
+        </div>
+
+        {/* Right: form */}
+        <div className="relative flex flex-col max-h-[92vh] overflow-y-auto">
           <AnimatePresence>
             {!isOnline && (
               <motion.div
                 initial={{ height: 0, opacity: 0 }}
-                animate={{ height: 'auto', opacity: 1 }}
+                animate={{ height: "auto", opacity: 1 }}
                 exit={{ height: 0, opacity: 0 }}
-                transition={{ duration: 0.2 }}
-                className="bg-status-caution text-white px-4 py-2.5 flex items-center justify-center gap-2 text-sm font-medium"
+                className="bg-slate-800 text-white px-4 py-2.5 flex items-center justify-center gap-2 text-sm font-medium"
               >
-                <WifiX size={18} weight="bold" />
-                <span>No internet connection</span>
+                <WifiX size={18} weight="bold" /> No internet connection
               </motion.div>
             )}
           </AnimatePresence>
 
           <button
             onClick={onClose}
-            className="absolute top-4 right-4 z-50 p-2 bg-slate-50 hover:bg-slate-100 rounded-lg transition-colors text-slate-500 hover:text-slate-900"
+            className="absolute top-4 right-4 z-10 w-9 h-9 flex items-center justify-center rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100"
             aria-label="Close"
           >
-            <X size={20} weight="regular" />
+            <X size={20} />
           </button>
 
-          <div className="w-full flex-1 overflow-y-auto">
-            <div className="p-5">
-              {/* Show skeleton while in submitting state with retry */}
-              {isSubmitting && retryCount > 0 ? (
-                <motion.div
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  className="py-8"
-                >
-                  <AuthFormLoadingSkeleton />
-                  <motion.p
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    transition={{ delay: 0.2 }}
-                    className="text-center text-sm text-slate-500 mt-4"
-                  >
-                    Retrying... (Attempt {retryCount + 1})
-                  </motion.p>
-                </motion.div>
-              ) : (
-                <motion.div
-                  initial={{ opacity: 0, y: 16 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.3 }}
-                >
-                  <h1 className="text-2xl font-bold mb-1 text-slate-900">
-                    {mode === 'signin' ? 'Welcome back' : 'Create an account'}
-                  </h1>
-                  <p className="text-slate-500 mb-5">
-                    {mode === 'signin'
-                      ? 'Sign in to access your dashboard'
-                      : 'Join thousands of professionals and companies'}
-                  </p>
+          <div className="p-6 sm:p-9">
+            {isSubmitting && retryCount > 0 ? (
+              <div className="py-8">
+                <AuthFormLoadingSkeleton />
+                <p className="text-center text-sm text-slate-500 mt-4">Retrying… (attempt {retryCount + 1})</p>
+              </div>
+            ) : (
+              <>
+                {/* Mode switch */}
+                <div role="tablist" className="inline-flex p-1 rounded-xl bg-slate-100 border border-slate-200 mb-6">
+                  {(["signin", "signup"] as const).map((m) => (
+                    <button
+                      key={m}
+                      role="tab"
+                      type="button"
+                      aria-selected={mode === m}
+                      disabled={isSubmitting}
+                      onClick={() => switchMode(m)}
+                      className={cn(
+                        "relative h-9 px-4 rounded-lg text-sm font-semibold transition-colors",
+                        mode === m ? "text-slate-900" : "text-slate-600 hover:text-slate-900"
+                      )}
+                    >
+                      {mode === m && <motion.span layoutId="auth-tab" className="absolute inset-0 rounded-lg bg-white shadow-sm border border-slate-200" />}
+                      <span className="relative">{m === "signin" ? "Sign in" : "Create account"}</span>
+                    </button>
+                  ))}
+                </div>
 
-                  {/* Submission Error Alert */}
-                  <AnimatePresence>
-                    {submissionError && (
-                      <motion.div
-                        initial={{ opacity: 0, height: 0 }}
-                        animate={{ opacity: 1, height: 'auto' }}
-                        exit={{ opacity: 0, height: 0 }}
-                        transition={{ duration: 0.2 }}
-                        className="mb-4 p-3 bg-status-critical-tint border border-status-critical/25 rounded-xl flex items-start gap-3"
-                      >
-                        <WifiX size={20} className="text-status-critical flex-shrink-0 mt-0.5" weight="bold" />
-                        <div className="flex-1">
-                          <p className="text-sm text-status-critical font-medium">{submissionError}</p>
-                          <button
-                            type="button"
-                            onClick={() => setSubmissionError(null)}
-                            className="text-xs text-status-critical hover:text-status-critical font-medium mt-1 hover:underline"
-                          >
-                            Dismiss
-                          </button>
-                        </div>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
+                <h1 id="auth-title" className="text-2xl font-bold tracking-tight text-slate-900">
+                  {mode === "signin" ? "Sign in to your account" : "Create your account"}
+                </h1>
+                <p className="text-slate-600 mt-1 mb-6">
+                  {mode === "signin" ? "Good to see you again." : "It's quick. You'll finish your profile right after."}
+                </p>
 
-                  <form onSubmit={handleSubmit} className="space-y-4">
-                    {mode === 'signup' && (
-                      <div className="mb-4 grid grid-cols-2 gap-3">
-                        <button
-                          type="button"
-                          onClick={() => setUserType('talent')}
-                          className={cn(
-                            "p-3 rounded-2xl border flex flex-col items-center gap-2 transition-all duration-200",
-                            userType === 'talent'
-                              ? "border-primary bg-slate-50 text-primary"
-                              : "border-slate-200 hover:border-slate-300 text-slate-500"
-                          )}
-                        >
-                          <UserCircle size={20} weight="regular" className={userType === 'talent' ? "text-primary" : "text-slate-400"} />
-                          <span className="font-medium text-sm">Talent</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setUserType('company')}
-                          className={cn(
-                            "p-3 rounded-2xl border flex flex-col items-center gap-2 transition-all duration-200",
-                            userType === 'company'
-                              ? "border-primary bg-slate-50 text-primary"
-                              : "border-slate-200 hover:border-slate-300 text-slate-500"
-                          )}
-                        >
-                          <Buildings size={20} weight="regular" className={userType === 'company' ? "text-primary" : "text-slate-400"} />
-                          <span className="font-medium text-sm">Company</span>
+                <AnimatePresence>
+                  {submissionError && (
+                    <motion.div
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: "auto" }}
+                      exit={{ opacity: 0, height: 0 }}
+                      className="mb-4 p-3 bg-red-50 border border-red-200 rounded-xl flex items-start gap-3"
+                    >
+                      <WifiX size={20} className="text-red-600 flex-shrink-0 mt-0.5" weight="bold" />
+                      <div className="flex-1">
+                        <p className="text-sm text-red-700 font-medium">{submissionError}</p>
+                        <button type="button" onClick={() => setSubmissionError(null)} className="text-sm text-red-700 mt-1 hover:underline">
+                          Dismiss
                         </button>
                       </div>
-                    )}
+                    </motion.div>
+                  )}
+                </AnimatePresence>
 
-                    {mode === 'signup' && (
+                <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+                  {mode === "signup" && (
+                    <div>
+                      <p className="text-sm font-medium text-slate-700 mb-2">I want to</p>
+                      <div role="radiogroup" className="grid grid-cols-2 gap-3">
+                        {(
+                          [
+                            { v: "talent", icon: UserCircle, title: "Find a job", text: "I'm a talent" },
+                            { v: "company", icon: Buildings, title: "Hire people", text: "I'm a company" },
+                          ] as const
+                        ).map((o) => {
+                          const on = userType === o.v;
+                          return (
+                            <button
+                              key={o.v}
+                              type="button"
+                              role="radio"
+                              aria-checked={on}
+                              onClick={() => setUserType(o.v)}
+                              className={cn(
+                                "relative text-left rounded-xl border p-3.5 transition-all",
+                                on ? "border-blue-600 bg-blue-50 ring-1 ring-blue-600" : "border-slate-300 hover:border-slate-400 bg-white"
+                              )}
+                            >
+                              <o.icon size={22} weight={on ? "fill" : "regular"} className={on ? "text-blue-600" : "text-slate-500"} />
+                              <span className="block mt-2 text-sm font-semibold text-slate-900">{o.title}</span>
+                              <span className="block text-sm text-slate-600">{o.text}</span>
+                              {on && <CheckCircle size={18} weight="fill" className="absolute top-3 right-3 text-blue-600" />}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {mode === "signup" && (
+                    <div className={cn("grid gap-4", userType === "company" ? "sm:grid-cols-2" : "grid-cols-1")}>
                       <Input
-                        label="Full Name"
+                        label="Your name"
                         value={formData.fullName}
-                        onChange={(e) => handleInputChange('fullName', e.target.value)}
-                        placeholder="John Doe"
+                        onChange={(e) => handleInputChange("fullName", e.target.value)}
+                        placeholder="Jane Doe"
+                        autoComplete="name"
                         error={errors.fullName}
-                        leftIcon={<User size={20} className="text-slate-400" />}
+                        leftIcon={<User size={18} className="text-slate-400" />}
                         disabled={isSubmitting}
                       />
-                    )}
+                      {userType === "company" && (
+                        <Input
+                          label="Company name"
+                          value={formData.companyName}
+                          onChange={(e) => handleInputChange("companyName", e.target.value)}
+                          placeholder="Acme Inc."
+                          autoComplete="organization"
+                          error={errors.companyName}
+                          leftIcon={<Buildings size={18} className="text-slate-400" />}
+                          disabled={isSubmitting}
+                        />
+                      )}
+                    </div>
+                  )}
 
-                    {mode === 'signup' && userType === 'company' && (
-                      <Input
-                        label="Company Name"
-                        value={formData.companyName}
-                        onChange={(e) => handleInputChange('companyName', e.target.value)}
-                        placeholder="Acme Inc."
-                        error={errors.companyName}
-                        leftIcon={<Buildings size={20} className="text-slate-400" />}
-                        disabled={isSubmitting}
-                      />
-                    )}
+                  <Input
+                    label="Email"
+                    type="email"
+                    value={formData.email}
+                    onChange={(e) => handleInputChange("email", e.target.value)}
+                    placeholder="you@example.com"
+                    autoComplete="email"
+                    error={errors.email}
+                    leftIcon={<Envelope size={18} className="text-slate-400" />}
+                    disabled={isSubmitting}
+                  />
 
-                    <Input
-                      label="Email"
-                      type="email"
-                      value={formData.email}
-                      onChange={(e) => handleInputChange('email', e.target.value)}
-                      placeholder="you@example.com"
-                      error={errors.email}
-                      leftIcon={<Envelope size={20} className="text-slate-400" />}
-                      disabled={isSubmitting}
-                    />
-
+                  <div>
                     <Input
                       label="Password"
                       type={showPassword ? "text" : "password"}
                       value={formData.password}
-                      onChange={(e) => handleInputChange('password', e.target.value)}
-                      placeholder="••••••••"
+                      onChange={(e) => handleInputChange("password", e.target.value)}
+                      placeholder={mode === "signup" ? "At least 6 characters" : "Your password"}
+                      autoComplete={mode === "signup" ? "new-password" : "current-password"}
                       error={errors.password}
-                      leftIcon={<Lock size={20} className="text-slate-400" />}
-                      rightIcon={showPassword ? <EyeSlash size={20} /> : <Eye size={20} />}
+                      leftIcon={<Lock size={18} className="text-slate-400" />}
+                      rightIcon={showPassword ? <EyeSlash size={18} /> : <Eye size={18} />}
                       onRightIconClick={() => setShowPassword(!showPassword)}
                       disabled={isSubmitting}
                     />
-
-                    {mode === 'signup' && (
-                      <Input
-                        label="Confirm Password"
-                        type={showConfirmPassword ? "text" : "password"}
-                        value={formData.confirmPassword}
-                        onChange={(e) => handleInputChange('confirmPassword', e.target.value)}
-                        placeholder="••••••••"
-                        error={errors.confirmPassword}
-                        leftIcon={<Lock size={20} className="text-slate-400" />}
-                        rightIcon={showConfirmPassword ? <EyeSlash size={20} /> : <Eye size={20} />}
-                        onRightIconClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                        disabled={isSubmitting}
-                      />
-                    )}
-
-                    <div className="pt-2">
-                      <Button
-                        type="submit"
-                        loading={loading || isSubmitting || !!isAuthenticated}
-                        disabled={!isOnline || isSubmitting}
-                        fullWidth
-                        size="lg"
-                      >
-                        {isSubmitting && retryCount > 0 ? (
-                          <>
-                            <ArrowClockwise size={20} className="mr-2 animate-spin" />
-                            Retrying...
-                          </>
-                        ) : !isOnline ? (
-                          <>
-                            <WifiX size={20} className="mr-2" />
-                            Offline
-                          </>
-                        ) : (
-                          <>
-                            {mode === 'signin' ? 'Sign In' : 'Create Account'}
-                            <ArrowRight size={20} className="ml-2" />
-                          </>
-                        )}
-                      </Button>
-                    </div>
-
-                    <div className="text-center mt-6">
-                      <div className="relative my-6">
-                        <div className="absolute inset-0 flex items-center">
-                          <div className="w-full border-t border-slate-200"></div>
+                    {mode === "signup" && formData.password && !errors.password && (
+                      <div className="mt-2 flex items-center gap-3">
+                        <div className="flex-1 grid grid-cols-4 gap-1">
+                          {[1, 2, 3, 4].map((i) => (
+                            <span key={i} className={cn("h-1.5 rounded-full transition-colors", i <= strength.score ? strength.color : "bg-slate-200")} />
+                          ))}
                         </div>
-                        <div className="relative flex justify-center text-sm">
-                          <span className="px-2 bg-white text-slate-500">
-                            {mode === 'signin' ? "Don't have an account?" : 'Already have an account?'}
-                          </span>
-                        </div>
+                        <span className="text-sm text-slate-600 w-16 text-right">{strength.label}</span>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => setMode(mode === 'signin' ? 'signup' : 'signin')}
-                        disabled={isSubmitting}
-                        className="text-primary hover:text-blue-700 font-medium text-sm transition-colors hover:underline disabled:opacity-50"
-                      >
-                        {mode === 'signin' ? 'Create an account' : 'Sign in instead'}
-                      </button>
-                    </div>
-                  </form>
-                </motion.div>
-              )}
-            </div>
+                    )}
+                  </div>
+
+                  {mode === "signup" && (
+                    <Input
+                      label="Confirm password"
+                      type={showConfirmPassword ? "text" : "password"}
+                      value={formData.confirmPassword}
+                      onChange={(e) => handleInputChange("confirmPassword", e.target.value)}
+                      placeholder="Type it again"
+                      autoComplete="new-password"
+                      error={errors.confirmPassword}
+                      leftIcon={<Lock size={18} className="text-slate-400" />}
+                      rightIcon={showConfirmPassword ? <EyeSlash size={18} /> : <Eye size={18} />}
+                      onRightIconClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                      disabled={isSubmitting}
+                    />
+                  )}
+
+                  <div className="pt-2">
+                    <Button type="submit" loading={loading || isSubmitting || !!isAuthenticated} disabled={!isOnline || isSubmitting} fullWidth size="lg">
+                      {isSubmitting && retryCount > 0 ? (
+                        <>
+                          <ArrowClockwise size={18} className="mr-2 animate-spin" /> Retrying…
+                        </>
+                      ) : !isOnline ? (
+                        <>
+                          <WifiX size={18} className="mr-2" /> Offline
+                        </>
+                      ) : (
+                        <>
+                          {mode === "signin" ? "Sign in" : userType === "company" ? "Create company account" : "Create account"}
+                          <ArrowRight size={18} className="ml-2" />
+                        </>
+                      )}
+                    </Button>
+                  </div>
+
+                  <p className="text-center text-sm text-slate-600 pt-2">
+                    {mode === "signin" ? "New to TalentBrains? " : "Already have an account? "}
+                    <button
+                      type="button"
+                      onClick={() => switchMode(mode === "signin" ? "signup" : "signin")}
+                      disabled={isSubmitting}
+                      className="font-semibold text-blue-600 hover:text-blue-700 hover:underline disabled:opacity-50"
+                    >
+                      {mode === "signin" ? "Create an account" : "Sign in"}
+                    </button>
+                  </p>
+                </form>
+              </>
+            )}
           </div>
-        </motion.div>
-      </AnimatePresence>
+        </div>
+      </motion.div>
     </div>,
     document.body
-  )
+  );
 }
-
