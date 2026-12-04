@@ -143,13 +143,20 @@ export const useAuth = () => {
       // and 'SIGNED_IN' or 'SIGNED_OUT' events when auth state changes.
       const {
         data: { subscription },
-      } = auth.onAuthStateChange(async (event, session) => {
+      } = auth.onAuthStateChange((event, session) => {
         console.log(
           "Auth state change:",
           event,
           session ? "session exists" : "no session"
         );
 
+        // IMPORTANT: this callback runs while supabase-js holds its auth
+        // lock. Awaiting any Supabase call here (getProfile, getUser,
+        // signOut...) waits on that same lock -> deadlock, and the app
+        // hangs on "Loading" in this tab and every other tab. Defer the
+        // work to the next tick so the lock is released first.
+        // https://supabase.com/docs/reference/javascript/auth-onauthstatechange
+        setTimeout(async () => {
         try {
           if (event === "INITIAL_SESSION" || event === "SIGNED_IN") {
             if (session?.user) {
@@ -201,6 +208,7 @@ export const useAuth = () => {
           // Once the initial auth state is determined, stop loading.
           setLoading(false);
         }
+        }, 0);
       });
 
       authListenerUnsubscribe = () => {
@@ -615,50 +623,36 @@ export const useAuth = () => {
     }
   };
 
-  const updateProfile = async (updates: any) => {
+  /**
+   * Save profile fields. Only reports success when the database actually
+   * saved them; on failure nothing local changes and an error is returned.
+   * Pass { silent: true } to let the caller show its own messages.
+   */
+  const updateProfile = async (updates: any, options: { silent?: boolean } = {}) => {
     if (!user) return { success: false, error: "No user logged in" };
 
     try {
       setLoading(true);
       const { data, error } = await db.updateProfile(user.id, updates);
 
-      if (error) {
-        // Check if this is an authentication error first
-        const wasAuthError = await handleAuthError(error, clearAuth);
+      if (error || !data) {
+        const wasAuthError = error ? await handleAuthError(error, clearAuth) : false;
         if (wasAuthError) {
           return { success: false, error: "Authentication expired" };
         }
-
-        // If database update fails, update local profile
-        console.warn("Database update failed, updating local profile:", error);
-        if (profile) {
-          const updatedProfile = { ...profile, ...updates };
-          setProfile(updatedProfile);
-          notify.showProfileUpdateSuccess();
-          return { success: true, data: updatedProfile };
-        }
-        notify.showError("Failed to update profile");
-        return { success: false, error };
+        console.error("Profile update failed:", error);
+        if (!options.silent) notify.showError("Couldn't save your profile. Please try again.");
+        return { success: false, error: error || { message: "No data returned" } };
       }
 
-      if (data) {
-        setProfile(data);
-        // Refresh everything after update
-        queryClient.invalidateQueries({ queryKey: ["user-data", user.id] });
-        await checkProfileCompletion(true);
-        notify.showProfileUpdateSuccess();
-        return { success: true, data };
-      }
+      setProfile(data);
+      queryClient.invalidateQueries({ queryKey: ["user-data", user.id] });
+      await checkProfileCompletion(true);
+      if (!options.silent) notify.showProfileUpdateSuccess();
+      return { success: true, data };
     } catch (error: any) {
       console.error("Update profile error:", error);
-      // Try to update local profile as fallback
-      if (profile) {
-        const updatedProfile = { ...profile, ...updates };
-        setProfile(updatedProfile);
-        notify.showProfileUpdateSuccess();
-        return { success: true, data: updatedProfile };
-      }
-      notify.showError("An error occurred while updating profile");
+      if (!options.silent) notify.showError("Couldn't save your profile. Please try again.");
       return { success: false, error };
     } finally {
       setLoading(false);

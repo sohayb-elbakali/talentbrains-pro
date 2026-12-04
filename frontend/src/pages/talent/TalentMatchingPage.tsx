@@ -241,7 +241,7 @@ export const TalentMatchingPage = () => {
                             </span>
                           )}
                           {formatSalary(match.job?.salary_min, match.job?.salary_max) && (
-                            <span className="flex items-center gap-1 text-green-600">
+                            <span className="flex items-center gap-1 text-status-positive">
                               <DollarSign className="w-3 h-3" />
                               {formatSalary(match.job?.salary_min, match.job?.salary_max)}
                             </span>

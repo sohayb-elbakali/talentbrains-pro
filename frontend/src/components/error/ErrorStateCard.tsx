@@ -47,8 +47,8 @@ export default function ErrorStateCard({
 
     return {
       icon: WarningCircle,
-      iconBg: 'bg-red-100',
-      iconColor: 'text-red-600',
+      iconBg: 'bg-status-critical-tint',
+      iconColor: 'text-status-critical',
       title: title || 'Error',
       message: message || 'Something went wrong. Please try again',
     };

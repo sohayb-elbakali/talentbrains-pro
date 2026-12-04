@@ -116,7 +116,7 @@ export function ProfileSection({ title, items, className = '' }: ProfileSectionP
         {items.length > 0 ? (
           <div className="space-y-3">
             {items.map((item, index) => (
-              <div key={index} className="border-l-2 border-blue-200 pl-4">
+              <div key={index} className="border-l border-slate-200 pl-4">
                 <div className="flex justify-between items-start">
                   <div className="flex-1">
                     {item.title && (

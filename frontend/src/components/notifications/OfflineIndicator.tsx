@@ -38,31 +38,29 @@ export default function OfflineIndicator() {
     <AnimatePresence>
       {(!isOnline || showReconnected) && (
         <motion.div
-          initial={{ y: -100, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          exit={{ y: -100, opacity: 0 }}
-          transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-          className="fixed top-0 left-0 right-0 z-50"
+          initial={{ y: '-100%' }}
+          animate={{ y: 0 }}
+          exit={{ y: '-100%' }}
+          transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+          role="status"
+          aria-live="polite"
+          className={`${
+            isOnline ? 'status-positive' : 'status-critical'
+          } fixed left-0 right-0 top-0 z-50`}
         >
-          <div
-            className={`${
-              isOnline
-                ? 'bg-gradient-to-r from-green-500 to-emerald-500'
-                : 'bg-gradient-to-r from-red-500 to-pink-500'
-            } text-white py-3 px-4 shadow-lg`}
-          >
-            <div className="max-w-7xl mx-auto flex items-center justify-center gap-2">
+          {/* A connectivity bar is infrastructure, not an announcement: a
+              near-black strip with a single tinted glyph, so it never
+              competes with the page it sits above. */}
+          <div className="bg-slate-900 px-4 py-2 text-white">
+            <div className="mx-auto flex max-w-7xl items-center justify-center gap-2">
               {isOnline ? (
-                <>
-                  <Wifi className="h-5 w-5" />
-                  <span className="font-semibold">Back online</span>
-                </>
+                <Wifi className="h-3.5 w-3.5" style={{ color: 'var(--s)' }} strokeWidth={2.4} />
               ) : (
-                <>
-                  <WifiOff className="h-5 w-5" />
-                  <span className="font-semibold">No internet connection</span>
-                </>
+                <WifiOff className="h-3.5 w-3.5" style={{ color: 'var(--s)' }} strokeWidth={2.4} />
               )}
+              <span className="text-[12.5px] font-medium tracking-tight">
+                {isOnline ? 'Back online' : 'No internet connection'}
+              </span>
             </div>
           </div>
         </motion.div>

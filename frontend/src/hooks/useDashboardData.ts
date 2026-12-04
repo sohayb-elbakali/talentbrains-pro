@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { db } from '../lib/supabase/index';
+import { supabase } from '../lib/supabase/client';
 import { useDataStore, useCachedJobs, useCachedApplications } from '../stores/dataStore';
 import { useEffect } from 'react';
 
@@ -249,11 +250,11 @@ export function useAdminDashboardData() {
     queryKey: ['admin-stats'],
     queryFn: async () => {
       const results = await Promise.allSettled([
-        db.supabase.from("profiles").select("id"),
-        db.supabase.from("companies").select("id"),
-        db.supabase.from("jobs").select("id"),
-        db.supabase.from("applications").select("id"),
-        db.supabase.from("matches").select("id"),
+        supabase.from("profiles").select("id"),
+        supabase.from("companies").select("id"),
+        supabase.from("jobs").select("id"),
+        supabase.from("applications").select("id"),
+        supabase.from("matches").select("id"),
       ]);
 
       const totalUsers = results[0].status === "fulfilled" ? results[0].value.data?.length || 0 : 0;
@@ -287,7 +288,7 @@ export function useAdminDashboardData() {
   const usersQuery = useQuery({
     queryKey: ['admin-users'],
     queryFn: async () => {
-      const { data, error } = await db.supabase
+      const { data, error } = await supabase
         .from("profiles")
         .select("id, email, full_name, role, is_active, is_verified, created_at, last_login_at")
         .order("created_at", { ascending: false })

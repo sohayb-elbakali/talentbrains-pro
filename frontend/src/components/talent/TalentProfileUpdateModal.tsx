@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { User, Briefcase, MapPin, Globe, Linkedin, Github, Link2, DollarSign, Languages } from "lucide-react";
+import { User, Briefcase, MapPin, Globe, Linkedin, Github, Link2 } from "lucide-react";
 import { notify } from "../../utils/notify";
 import { useAuth, useUserData } from "../../hooks/useAuth";
 import { db } from "../../lib/supabase/index";
@@ -14,7 +14,7 @@ import { validateTalentProfile } from "../../utils/profileValidation";
 import Input from "../ui/Input";
 import Select from "../ui/Select";
 import Textarea from "../ui/Textarea";
-import CheckboxGroup from "../ui/CheckboxGroup";
+import LanguagePicker from "../ui/LanguagePicker";
 import ProfileUpdateModal from "../profile/ProfileUpdateModal";
 import SkillsSelector from "../skills/SkillsSelector";
 
@@ -26,7 +26,14 @@ interface TalentProfileUpdateModalProps {
 
 // Required field label component
 const RequiredLabel = ({ children }: { children: React.ReactNode }) => (
-  <span>{children} <span className="text-red-500">*</span></span>
+  <span>{children} <span className="text-status-critical">*</span></span>
+);
+
+const SectionTitle = ({ title, hint }: { title: string; hint?: string }) => (
+  <div className="pb-3 border-b border-slate-200">
+    <h3 className="text-base font-semibold text-slate-900">{title}</h3>
+    {hint && <p className="text-sm text-slate-600 mt-0.5">{hint}</p>}
+  </div>
 );
 
 export default function TalentProfileUpdateModal({
@@ -79,15 +86,10 @@ export default function TalentProfileUpdateModal({
     { value: "lead", label: "Lead/Principal (10+ years)" },
   ];
 
-  const availabilityOptions: Array<{ value: AvailabilityStatus; label: string }> = [
-    { value: "available", label: "Available" },
-    { value: "open_to_offers", label: "Open to offers" },
-    { value: "not_looking", label: "Not looking" },
-  ];
-
-  const languageOptions = [
-    "English", "Spanish", "French", "German", "Italian", "Portuguese",
-    "Chinese", "Japanese", "Korean", "Arabic", "Russian", "Hindi",
+  const availabilityOptions: Array<{ value: AvailabilityStatus; label: string; text: string }> = [
+    { value: "available", label: "Actively looking", text: "Ready to start soon" },
+    { value: "open_to_offers", label: "Open to offers", text: "Listening, not searching" },
+    { value: "not_looking", label: "Not looking", text: "Happy where I am" },
   ];
 
   const timezoneOptions = [
@@ -325,12 +327,7 @@ export default function TalentProfileUpdateModal({
       <div className="p-6 space-y-8">
         {/* Personal Information */}
         <div className="space-y-5">
-          <div className="flex items-center gap-3 pb-3 border-b border-slate-200">
-            <div className="w-9 h-9 bg-blue-100 rounded-lg flex items-center justify-center">
-              <User size={18} className="text-blue-600" />
-            </div>
-            <h3 className="text-lg font-semibold text-slate-900">Personal Information</h3>
-          </div>
+          <SectionTitle title="About you" hint="Shown at the top of your profile." />
 
           <Input
             label={<RequiredLabel>Full Name</RequiredLabel>}
@@ -369,12 +366,7 @@ export default function TalentProfileUpdateModal({
 
         {/* Location & Experience */}
         <div className="space-y-5">
-          <div className="flex items-center gap-3 pb-3 border-b border-slate-200">
-            <div className="w-9 h-9 bg-blue-100 rounded-lg flex items-center justify-center">
-              <MapPin size={18} className="text-blue-600" />
-            </div>
-            <h3 className="text-lg font-semibold text-slate-900">Location & Experience</h3>
-          </div>
+          <SectionTitle title="Experience & job search" hint="Used for matching you with jobs." />
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <Input
@@ -400,26 +392,50 @@ export default function TalentProfileUpdateModal({
             />
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            <Select
-              label="Experience Level"
-              name="experience_level"
-              value={formData.experience_level}
-              onChange={handleInputChange}
-              options={experienceLevels}
-            />
+          <Select
+            label="Experience Level"
+            name="experience_level"
+            value={formData.experience_level}
+            onChange={handleInputChange}
+            options={experienceLevels}
+          />
 
-            <Select
-              label="Availability Status"
-              name="availability_status"
-              value={formData.availability_status}
-              onChange={handleInputChange}
-              options={availabilityOptions}
-            />
+          <div>
+            <p className="block text-sm font-medium text-slate-700 mb-2">Are you looking for a job?</p>
+            <div role="radiogroup" aria-label="Availability" className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              {availabilityOptions.map((o) => {
+                const on = formData.availability_status === o.value;
+                return (
+                  <button
+                    key={o.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    onClick={() => {
+                      setFormData((prev) => ({ ...prev, availability_status: o.value }));
+                      setHasUnsavedChanges(true);
+                    }}
+                    className={`text-left rounded-lg border p-3 transition-colors ${
+                      on ? "border-primary bg-blue-50 ring-1 ring-primary" : "border-slate-300 bg-white hover:border-slate-400"
+                    }`}
+                  >
+                    <span className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+                      <span
+                        className={`w-3.5 h-3.5 rounded-full border-2 ${
+                          on ? "border-primary bg-primary shadow-[inset_0_0_0_2px_white]" : "border-slate-400"
+                        }`}
+                      />
+                      {o.label}
+                    </span>
+                    <span className="block text-sm text-slate-600 mt-1">{o.text}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {/* Remote Toggle */}
-          <div className="flex items-center gap-4 p-4 bg-blue-50 rounded-xl border border-blue-100">
+          <div className="flex items-center gap-4 p-4 rounded-lg border border-slate-300">
             <div className="flex-1">
               <p className="font-medium text-slate-900">Open to Remote Work</p>
               <p className="text-sm text-slate-500">Available for remote positions worldwide</p>
@@ -439,31 +455,19 @@ export default function TalentProfileUpdateModal({
 
         {/* Skills */}
         <div className="space-y-5">
-          <div className="flex items-center gap-3 pb-3 border-b border-slate-200">
-            <div className="w-9 h-9 bg-blue-100 rounded-lg flex items-center justify-center">
-              <Briefcase size={18} className="text-blue-600" />
-            </div>
-            <h3 className="text-lg font-semibold text-slate-900">Skills & Expertise</h3>
-          </div>
-          <div className="bg-slate-50 rounded-xl p-4 border border-slate-200">
-            <SkillsSelector
-              selectedSkills={skills}
-              onChange={(newSkills) => {
-                setSkills(newSkills);
-                setHasUnsavedChanges(true);
-              }}
-            />
-          </div>
+          <SectionTitle title="Skills" hint="Add what you're good at. Star your main skills; they count more in matching." />
+          <SkillsSelector
+            selectedSkills={skills}
+            onChange={(newSkills) => {
+              setSkills(newSkills);
+              setHasUnsavedChanges(true);
+            }}
+          />
         </div>
 
         {/* Compensation */}
         <div className="space-y-5">
-          <div className="flex items-center gap-3 pb-3 border-b border-slate-200">
-            <div className="w-9 h-9 bg-emerald-100 rounded-lg flex items-center justify-center">
-              <DollarSign size={18} className="text-emerald-600" />
-            </div>
-            <h3 className="text-lg font-semibold text-slate-900">Compensation (Optional)</h3>
-          </div>
+          <SectionTitle title="Pay expectations" hint="Optional. Leave empty if you'd rather not say." />
 
           <div>
             <label className="block text-sm font-medium text-slate-700 mb-2">
@@ -512,12 +516,7 @@ export default function TalentProfileUpdateModal({
 
         {/* Professional Links */}
         <div className="space-y-5">
-          <div className="flex items-center gap-3 pb-3 border-b border-slate-200">
-            <div className="w-9 h-9 bg-sky-100 rounded-lg flex items-center justify-center">
-              <Link2 size={18} className="text-sky-600" />
-            </div>
-            <h3 className="text-lg font-semibold text-slate-900">Professional Links</h3>
-          </div>
+          <SectionTitle title="Links" />
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <Input
@@ -568,23 +567,11 @@ export default function TalentProfileUpdateModal({
 
         {/* Additional Information */}
         <div className="space-y-5">
-          <div className="flex items-center gap-3 pb-3 border-b border-slate-200">
-            <div className="w-9 h-9 bg-violet-100 rounded-lg flex items-center justify-center">
-              <Languages size={18} className="text-violet-600" />
-            </div>
-            <h3 className="text-lg font-semibold text-slate-900">Additional Information</h3>
-          </div>
+          <SectionTitle title="Languages & work details" />
 
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-3">Languages Spoken</label>
-            <div className="bg-slate-50 rounded-xl p-4 border border-slate-200 max-h-40 overflow-y-auto">
-              <CheckboxGroup
-                options={languageOptions}
-                selectedValues={formData.languages || []}
-                onChange={handleLanguageChange}
-                columns={3}
-              />
-            </div>
+            <p className="block text-sm font-medium text-slate-700 mb-2">Languages you speak</p>
+            <LanguagePicker value={formData.languages || []} onChange={handleLanguageChange} />
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">

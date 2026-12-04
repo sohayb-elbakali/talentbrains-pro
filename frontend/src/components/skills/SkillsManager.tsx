@@ -168,15 +168,15 @@ export default function SkillsManager({ type, entityId, onSkillsChange }: Skills
                                             </span>
                                         )}
                                         {userSkill.is_required && (
-                                            <span className="px-1.5 py-0.5 bg-rose-500 text-white text-[10px] rounded-md font-medium flex-shrink-0">
+                                            <span className="px-1.5 py-0.5 bg-status-critical text-white text-[10px] rounded-md font-medium flex-shrink-0">
                                                 Required
                                             </span>
                                         )}
                                     </h4>
                                     <p className="text-[10px] text-gray-400">{userSkill.skill.category}</p>
                                 </div>
-                                <button className="p-1 hover:bg-rose-50 rounded-md transition-colors opacity-0 group-hover:opacity-100">
-                                    <Trash2 className="h-3.5 w-3.5 text-rose-500" />
+                                <button className="p-1 hover:bg-status-critical-tint rounded-md transition-colors opacity-0 group-hover:opacity-100">
+                                    <Trash2 className="h-3.5 w-3.5 text-status-critical" />
                                 </button>
                             </div>
 
@@ -194,7 +194,7 @@ export default function SkillsManager({ type, entityId, onSkillsChange }: Skills
                                             <svg
                                                 key={star}
                                                 className={`w-3.5 h-3.5 transition-colors ${star <= userSkill.proficiency_level
-                                                    ? "text-amber-400 fill-amber-400"
+                                                    ? "text-status-caution fill-status-caution"
                                                     : "text-gray-300"
                                                     }`}
                                                 fill={star <= userSkill.proficiency_level ? "currentColor" : "none"}

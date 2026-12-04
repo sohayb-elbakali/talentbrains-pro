@@ -115,9 +115,9 @@ export default function WelcomeDashboard() {
         animate={{ opacity: 1, y: 0 }}
         className="text-center mb-12"
       >
-        <div className="inline-flex items-center px-4 py-2 bg-gradient-to-r from-purple-100 to-blue-100 rounded-full mb-6">
-          <Sparkles className="h-5 w-5 text-purple-600 mr-2" />
-          <span className="text-sm font-medium text-purple-700">
+        <div className="inline-flex items-center px-4 py-2 bg-primary/10 rounded-full mb-6">
+          <Sparkles className="h-5 w-5 text-primary mr-2" />
+          <span className="text-sm font-medium text-primary">
             Welcome to TalentBrains!
           </span>
         </div>
@@ -139,7 +139,7 @@ export default function WelcomeDashboard() {
         transition={{ delay: 0.1 }}
         className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12"
       >
-        <div className="bg-gradient-to-r from-purple-500 to-purple-600 text-white p-6 rounded-xl">
+        <div className="bg-primary text-white p-6 rounded-xl">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm opacity-90">Profile Completion</p>
@@ -161,7 +161,7 @@ export default function WelcomeDashboard() {
           </div>
         </div>
 
-        <div className="bg-gradient-to-r from-blue-500 to-blue-600 text-white p-6 rounded-xl">
+        <div className="bg-primary text-white p-6 rounded-xl">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm opacity-90">Available Jobs</p>
@@ -180,7 +180,7 @@ export default function WelcomeDashboard() {
           </p>
         </div>
 
-        <div className="bg-gradient-to-r from-green-500 to-green-600 text-white p-6 rounded-xl">
+        <div className="bg-status-positive text-white p-6 rounded-xl">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm opacity-90">AI Matches</p>
@@ -223,12 +223,12 @@ export default function WelcomeDashboard() {
               initial={{ opacity: 0, x: -20 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ delay: 0.3 + index * 0.1 }}
-              className="flex items-start space-x-4 p-6 border border-gray-200 rounded-lg hover:border-purple-300 transition-colors"
+              className="flex items-start space-x-4 p-6 border border-gray-200 rounded-lg hover:border-primary/40 transition-colors"
             >
               <div
                 className={`p-3 rounded-full ${step.completed
-                    ? "bg-green-100 text-green-600"
-                    : "bg-purple-100 text-purple-600"
+                    ? "bg-status-positive-tint text-status-positive"
+                    : "bg-primary/10 text-primary"
                   }`}
               >
                 {step.completed ? (
@@ -243,7 +243,7 @@ export default function WelcomeDashboard() {
                   {step.title}
                 </h3>
                 <p className="text-sm text-gray-600 mb-3">{step.description}</p>
-                <button className="inline-flex items-center text-sm font-medium text-purple-600 hover:text-purple-700">
+                <button className="inline-flex items-center text-sm font-medium text-primary hover:text-primary">
                   {step.action}
                   <ArrowRight className="h-4 w-4 ml-1" />
                 </button>
@@ -266,14 +266,14 @@ export default function WelcomeDashboard() {
         <div className="flex flex-col sm:flex-row gap-4 justify-center">
           <a
             href="/profile-completion"
-            className="inline-flex items-center px-6 py-3 bg-gradient-to-r from-purple-600 to-blue-600 text-white rounded-lg hover:from-purple-700 hover:to-blue-700 transition-all duration-200 transform hover:scale-105"
+            className="inline-flex items-center px-6 py-3 bg-primary text-white rounded-lg hover:bg-primary-hover transition-all duration-200 transform hover:scale-105"
           >
             <User className="h-5 w-5 mr-2" />
             Complete My Profile
           </a>
           <a
             href="/jobs"
-            className="inline-flex items-center px-6 py-3 bg-white text-gray-700 border-2 border-gray-200 rounded-lg hover:border-purple-300 hover:text-purple-600 transition-all duration-200"
+            className="inline-flex items-center px-6 py-3 bg-white text-gray-700 border-2 border-gray-200 rounded-lg hover:border-primary/40 hover:text-primary transition-all duration-200"
           >
             <Briefcase className="h-5 w-5 mr-2" />
             Browse Jobs

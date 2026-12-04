@@ -189,6 +189,36 @@ export const applications = {
     });
   },
 
+  /**
+   * Move an application from one status to another, only if it is still in
+   * `from`. The status filter makes the update a no-op when someone else (or
+   * another tab) already moved it, so the candidate is never notified twice.
+   */
+  moveApplicationStatus: async (applicationId: string, from: string, to: string) => {
+    return handleApiCall(async () => {
+      try {
+        const { data, error } = await supabase
+          .from("applications")
+          .update({ status: to })
+          .eq("id", applicationId)
+          .eq("status", from)
+          .select()
+          .maybeSingle();
+
+        if (error) return { data: null, error };
+        if (!data) {
+          return {
+            data: null,
+            error: { message: "This application was already updated. Refresh to see its current stage." },
+          };
+        }
+        return { data, error: null };
+      } catch (error) {
+        return { data: null, error: { message: "Failed to update application" } };
+      }
+    });
+  },
+
   getJobApplicationCount: async (jobId: string) => {
     return handleApiCall(async () => {
       try {

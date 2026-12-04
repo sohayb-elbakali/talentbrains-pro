@@ -1,46 +1,58 @@
-import { motion } from "framer-motion";
 import {
-  ArrowLeft,
   Briefcase,
   Buildings,
-  Calendar,
+  CalendarBlank,
+  CaretRight,
+  ChartBar,
+  ClockCounterClockwise,
   CurrencyDollar,
-  PencilSimple,
   Eye,
+  Globe,
   MapPin,
   Pause,
+  PencilSimple,
   Play,
-  Star,
+  Sparkle,
   Trash,
-  TrendUp,
   Users,
 } from "@phosphor-icons/react";
 import React, { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { notify } from "../../utils/notify";
 import { db } from "../../lib/supabase/index";
-import SkillsDisplay from "../../components/skills/SkillsDisplay";
 import LoadingSpinner from "../../components/ui/LoadingSpinner";
+import BackButton from "../../components/ui/BackButton";
+import ConfirmationModal from "../../components/ui/ConfirmationModal";
+import JobSkillsList from "../../components/jobs/JobSkillsList";
+import { longDate, pretty, salaryText, timeAgo, workplace } from "../../lib/jobFormat";
 
 interface Job {
   id: string;
   title: string;
   description: string;
-  location: string;
-  employment_type: string;
+  location?: string;
+  employment_type?: string;
+  experience_level?: string;
+  remote_allowed?: boolean;
   salary_min?: number;
   salary_max?: number;
-  currency: string;
+  currency?: string;
   status: string;
   created_at: string;
   updated_at: string;
-  views_count: number;
+  views_count?: number;
   applications_count: number;
-  company_id: string;
   company_name?: string | null;
   avatar_url?: string | null;
-  required_skills?: string[];
 }
+
+const STATUS: Record<string, { label: string; dot: string; note: string }> = {
+  active: { label: "Live", dot: "bg-emerald-500", note: "Visible to talents and accepting applications" },
+  paused: { label: "Paused", dot: "bg-slate-400", note: "Hidden from talents; existing applicants are kept" },
+  draft: { label: "Draft", dot: "bg-slate-300", note: "Not published yet" },
+  closed: { label: "Closed", dot: "bg-slate-300", note: "No longer accepting applications" },
+  expired: { label: "Expired", dot: "bg-slate-300", note: "The application deadline has passed" },
+};
 
 const JobDetailPage: React.FC = () => {
   const { jobId } = useParams<{ jobId: string }>();
@@ -49,440 +61,331 @@ const JobDetailPage: React.FC = () => {
   const [job, setJob] = useState<Job | null>(null);
   const [loading, setLoading] = useState(true);
   const [jobSkills, setJobSkills] = useState<any[]>([]);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     const fetchJob = async () => {
       if (!jobId) return;
-
       try {
         const { data, error } = await db.getJob(jobId);
-
         if (error) {
           notify.showError("Failed to load job details");
           return;
         }
-
         if (data) {
           const { data: appCount } = await db.getJobApplicationCount(jobId);
-          setJob({
-            ...data,
-            applications_count: appCount || 0,
-          });
+          setJob({ ...data, applications_count: appCount || 0 });
         }
-
         const { data: skillsData } = await db.getJobSkills(jobId);
         setJobSkills(skillsData || []);
-      } catch (error) {
+      } catch {
         notify.showError("An unexpected error occurred");
       } finally {
         setLoading(false);
       }
     };
-
     fetchJob();
   }, [jobId]);
 
-  const handleEditJob = () => {
-    navigate(`/company/jobs/${jobId}/edit`);
-  };
-
-  const handleDeleteJob = async () => {
-    if (!job) return;
-
-    const confirmed = await notify.confirm(
-      "Delete this job?",
-      {
-        description: "This action cannot be undone.",
-        confirmText: "Delete",
-        cancelText: "Cancel"
-      }
-    );
-
-    if (!confirmed) {
-      return;
-    }
-
-    notify.showInfo("Deleting job...");
-
+  const handleDelete = async () => {
+    if (!jobId) return;
+    setBusy(true);
     try {
-      const { error } = await db.deleteJob(jobId!);
-
+      const { error } = await db.deleteJob(jobId);
       if (error) {
         notify.showError("Failed to delete job");
         return;
       }
-
-      notify.showSuccess("Job deleted successfully");
+      notify.showSuccess("Job deleted");
       navigate("/company/jobs");
-    } catch (error) {
+    } catch {
       notify.showError("An unexpected error occurred");
+    } finally {
+      setBusy(false);
     }
   };
 
   const handleToggleStatus = async () => {
     if (!job) return;
-
     const newStatus = job.status === "active" ? "paused" : "active";
-
+    setBusy(true);
     try {
-      const { error } = await db.updateJob(jobId!, { status: newStatus });
-
+      const { error } = await db.updateJob(job.id, { status: newStatus });
       if (error) {
         notify.showError("Failed to update job status");
         return;
       }
-
       setJob({ ...job, status: newStatus });
-      notify.showSuccess(
-        `Job ${newStatus === "active" ? "activated" : "paused"} successfully`
-      );
-    } catch (error) {
+      notify.showSuccess(newStatus === "active" ? "Job is live again" : "Job paused");
+    } catch {
       notify.showError("An unexpected error occurred");
+    } finally {
+      setBusy(false);
     }
   };
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-white flex items-center justify-center">
-        <LoadingSpinner size="lg" text="Loading job details..." />
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
+        <LoadingSpinner size="lg" text="Loading job…" />
       </div>
     );
   }
 
   if (!job) {
     return (
-      <div className="min-h-screen bg-white flex items-center justify-center">
-        <div className="text-center max-w-md">
-          <div className="w-20 h-20 bg-slate-50 rounded-2xl border border-slate-200 flex items-center justify-center mx-auto mb-6">
-            <Briefcase size={40} weight="regular" className="text-slate-400" />
+      <div className="min-h-screen bg-slate-50">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6">
+          <BackButton fallback="/company/jobs" label="All jobs" preferFallback />
+          <div className="mt-16 text-center">
+            <h2 className="text-xl font-semibold text-slate-900">This job doesn't exist</h2>
+            <p className="text-sm text-slate-600 mt-1">It may have been deleted.</p>
           </div>
-          <h2 className="text-3xl font-bold text-slate-900 mb-4">Job Not Found</h2>
-          <p className="text-slate-600 mb-8">
-            The job you're looking for doesn't exist or has been removed.
-          </p>
-          <button
-            onClick={() => navigate("/company/jobs")}
-            className="px-6 py-3 bg-primary text-white rounded-lg font-semibold hover:bg-blue-700 transition-colors"
-          >
-            Back to Jobs
-          </button>
         </div>
       </div>
     );
   }
 
+  const status = STATUS[job.status] ?? { label: pretty(job.status), dot: "bg-slate-300", note: "" };
+  const salary = salaryText(job);
+  const isActive = job.status === "active";
+
+  const details = [
+    { icon: CurrencyDollar, label: "Salary", value: salary || "Not disclosed" },
+    { icon: Briefcase, label: "Job type", value: pretty(job.employment_type) },
+    { icon: ChartBar, label: "Experience", value: pretty(job.experience_level) },
+    { icon: Globe, label: "Workplace", value: workplace(job.remote_allowed) },
+    { icon: MapPin, label: "Location", value: job.location },
+    { icon: CalendarBlank, label: "Posted", value: longDate(job.created_at) },
+    { icon: ClockCounterClockwise, label: "Last updated", value: timeAgo(job.updated_at) },
+  ].filter((d) => d.value);
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-slate-50 py-8">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Back Button */}
-        <button
-          onClick={() => navigate("/company/jobs")}
-          className="mb-6 flex items-center gap-2 text-slate-600 hover:text-primary transition-colors group font-medium"
-        >
-          <ArrowLeft size={20} weight="regular" className="group-hover:-translate-x-1 transition-transform" />
-          <span>Back to Jobs</span>
-        </button>
-
-        {/* Header Card */}
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="bg-white rounded-2xl shadow-md border border-slate-200 p-8 mb-8 hover:shadow-lg transition-shadow duration-200"
-        >
-
-          <div className="p-8">
-            <div className="flex flex-col lg:flex-row lg:justify-between lg:items-start gap-6">
-              <div className="flex-1">
-                <div className="flex items-start gap-4 mb-4">
-                  <div className="flex-shrink-0">
-                    <div className="w-16 h-16 bg-slate-50 rounded-2xl flex items-center justify-center border border-slate-200">
-                      <Buildings size={32} weight="regular" className="text-primary" />
-                    </div>
-                  </div>
-                  <div className="flex-1">
-                    <div className="flex items-start justify-between gap-4 mb-3">
-                      <h1 className="text-3xl font-bold text-slate-900 leading-tight">
-                        {job.title}
-                      </h1>
-                      <div className="px-4 py-2 bg-slate-100 text-slate-700 text-sm font-semibold capitalize rounded-lg flex-shrink-0 border border-slate-200">
-                        {job.status}
-                      </div>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-4 text-sm text-slate-600">
-                      <span className="flex items-center gap-2">
-                        <div className="p-1.5 bg-slate-50 rounded-lg border border-slate-200">
-                          <MapPin size={16} weight="regular" className="text-primary" />
-                        </div>
-                        <span className="font-medium">{job.location}</span>
-                      </span>
-                      <span className="flex items-center gap-2">
-                        <div className="p-1.5 bg-slate-50 rounded-lg border border-slate-200">
-                          <Briefcase size={16} weight="regular" className="text-primary" />
-                        </div>
-                        <span className="font-medium capitalize">
-                          {job.employment_type.replace("_", " ")}
-                        </span>
-                      </span>
-                      <span className="flex items-center gap-2">
-                        <div className="p-1.5 bg-slate-50 rounded-lg border border-slate-200">
-                          <Calendar size={16} weight="regular" className="text-slate-400" />
-                        </div>
-                        <span className="font-medium">
-                          {new Date(job.created_at).toLocaleDateString()}
-                        </span>
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Action Buttons */}
-              <div className="flex flex-wrap gap-3">
-                <button
-                  onClick={handleEditJob}
-                  className="flex items-center gap-2 px-5 py-2.5 bg-primary text-white rounded-lg font-semibold hover:bg-blue-700 transition-colors"
-                >
-                  <PencilSimple size={16} weight="regular" />
-                  Edit
-                </button>
-                <button
-                  onClick={handleToggleStatus}
-                  className="flex items-center gap-2 px-5 py-2.5 bg-white text-slate-700 border-2 border-slate-300 rounded-lg font-semibold hover:bg-slate-50 hover:border-slate-400 transition-colors"
-                >
-                  {job.status === "active" ? (
-                    <>
-                      <Pause size={16} weight="regular" />
-                      Pause
-                    </>
-                  ) : (
-                    <>
-                      <Play size={16} weight="regular" />
-                      Activate
-                    </>
-                  )}
-                </button>
-                <button
-                  onClick={handleDeleteJob}
-                  className="flex items-center gap-2 px-5 py-2.5 bg-white text-slate-600 border-2 border-slate-300 rounded-lg font-semibold hover:bg-slate-50 hover:border-red-300 hover:text-red-600 transition-colors"
-                >
-                  <Trash size={16} weight="regular" />
-                  Delete
-                </button>
-              </div>
-            </div>
+    <div className="min-h-screen bg-slate-50 pb-12">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6">
+        {/* Top bar: back on the left, actions on the right */}
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+          <BackButton fallback="/company/jobs" label="All jobs" />
+          <div className="flex items-center gap-2">
+            <button
+              onClick={handleToggleStatus}
+              disabled={busy}
+              className="inline-flex items-center gap-2 h-9 px-3.5 rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-800 hover:bg-slate-50 hover:border-slate-400 disabled:opacity-50 transition-colors"
+            >
+              {isActive ? <Pause size={16} /> : <Play size={16} />}
+              {isActive ? "Pause" : "Publish"}
+            </button>
+            <Link
+              to={`/company/jobs/${job.id}/edit`}
+              className="inline-flex items-center gap-2 h-9 px-3.5 rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-800 hover:bg-slate-50 hover:border-slate-400 transition-colors"
+            >
+              <PencilSimple size={16} />
+              Edit
+            </Link>
+            <button
+              onClick={() => setConfirmDelete(true)}
+              disabled={busy}
+              aria-label="Delete job"
+              title="Delete job"
+              className="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-red-200 bg-white text-red-600 hover:bg-red-50 hover:border-red-300 disabled:opacity-50 transition-colors"
+            >
+              <Trash size={16} />
+            </button>
           </div>
-        </motion.div>
-
-        {/* Stats Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.05 }}
-            className="bg-white border border-slate-200 rounded-2xl shadow-sm p-6"
-          >
-            <div className="flex items-center justify-between mb-4">
-              <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
-                <Eye size={24} weight="regular" className="text-primary" />
-              </div>
-              <TrendUp size={20} weight="regular" className="text-slate-400" />
-            </div>
-            <p className="text-3xl font-bold text-slate-900 mb-1">{job.views_count || 0}</p>
-            <p className="text-slate-600 font-medium">Total Views</p>
-          </motion.div>
-
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.1 }}
-            className="bg-white border border-slate-200 rounded-2xl shadow-sm p-6 cursor-pointer hover:shadow-md hover:border-primary transition-all"
-            onClick={() => navigate(`/company/applicants?job=${job.id}`)}
-          >
-            <div className="flex items-center justify-between mb-4">
-              <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
-                <Users size={24} weight="regular" className="text-primary" />
-              </div>
-              <TrendUp size={20} weight="regular" className="text-slate-400" />
-            </div>
-            <p className="text-3xl font-bold text-slate-900 mb-1">{job.applications_count || 0}</p>
-            <p className="text-slate-600 font-medium">Applications</p>
-          </motion.div>
-
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.15 }}
-            className="bg-white border border-slate-200 rounded-2xl shadow-sm p-6 cursor-pointer hover:shadow-md hover:border-primary transition-all"
-            onClick={() => navigate(`/company/jobs/${job.id}/matching`)}
-          >
-            <div className="flex items-center justify-between mb-4">
-              <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
-                <Star size={24} weight="regular" className="text-primary" />
-              </div>
-              <TrendUp size={20} weight="regular" className="text-slate-400" />
-            </div>
-            <p className="text-3xl font-bold text-slate-900 mb-1">Find</p>
-            <p className="text-slate-600 font-medium">Matching Talents</p>
-          </motion.div>
         </div>
 
-        {/* Main Content Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Main Content */}
-          <div className="lg:col-span-2 space-y-8">
-            {/* Job Description */}
-            <motion.div
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.2 }}
-              className="bg-white rounded-2xl shadow-sm border border-slate-200 p-8"
-            >
-              <h2 className="text-2xl font-bold text-slate-900 mb-6 flex items-center gap-3">
-                <div className="p-2 bg-slate-50 rounded-xl border border-slate-200">
-                  <Buildings size={24} weight="regular" className="text-primary" />
-                </div>
-                Job Description
-              </h2>
-              <div className="prose max-w-none text-slate-700 leading-relaxed">
-                <p className="whitespace-pre-wrap text-base">{job.description}</p>
+        {/* Header */}
+        <section className="bg-white rounded-xl border border-slate-300 shadow-sm p-6 mb-6">
+          <div className="flex items-start gap-4">
+            <div className="w-14 h-14 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-center overflow-hidden flex-shrink-0">
+              {job.avatar_url ? (
+                <img src={job.avatar_url} alt="" className="w-full h-full object-cover" />
+              ) : (
+                <Buildings size={26} className="text-slate-500" />
+              )}
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2 text-sm">
+                <span className={`w-2 h-2 rounded-full ${status.dot}`} />
+                <span className="font-medium text-slate-900">{status.label}</span>
+                {status.note && <span className="hidden sm:inline text-slate-500">· {status.note}</span>}
               </div>
-            </motion.div>
-
-            {/* Skills Required */}
-            {(jobSkills.length > 0 || (job.required_skills && job.required_skills.length > 0)) && (
-              <motion.div
-                initial={{ opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.25 }}
-                className="bg-white rounded-2xl shadow-sm border border-slate-200 p-8"
-              >
-                <h2 className="text-2xl font-bold text-slate-900 mb-6 flex items-center gap-3">
-                  <div className="p-2 bg-slate-50 rounded-xl border border-slate-200">
-                    <Star size={24} weight="regular" className="text-primary" />
-                  </div>
-                  Skills for this Job
-                </h2>
-                {jobSkills.length > 0 ? (
-                  <SkillsDisplay skills={jobSkills} variant="card" showProficiency={true} />
-                ) : (
-                  <div className="flex flex-wrap gap-3">
-                    {job.required_skills?.map((skill, index) => (
-                      <span
-                        key={index}
-                        className="inline-flex items-center gap-2 px-4 py-2 bg-slate-100 text-slate-700 rounded-lg text-sm font-semibold border border-slate-200"
-                      >
-                        <Star size={16} weight="regular" />
-                        {skill}
-                      </span>
-                    ))}
-                  </div>
+              <h1 className="text-2xl font-semibold text-slate-900 leading-tight mt-1">{job.title}</h1>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-3 text-sm text-slate-600">
+                {job.location && (
+                  <span className="inline-flex items-center gap-1.5">
+                    <MapPin size={16} className="text-slate-500" /> {job.location}
+                  </span>
                 )}
-              </motion.div>
-            )}
+                {job.employment_type && (
+                  <span className="inline-flex items-center gap-1.5">
+                    <Briefcase size={16} className="text-slate-500" /> {pretty(job.employment_type)}
+                  </span>
+                )}
+                {workplace(job.remote_allowed) && (
+                  <span className="inline-flex items-center gap-1.5">
+                    <Globe size={16} className="text-slate-500" /> {workplace(job.remote_allowed)}
+                  </span>
+                )}
+                <span className="inline-flex items-center gap-1.5">
+                  <CalendarBlank size={16} className="text-slate-500" /> Posted {timeAgo(job.created_at)}
+                </span>
+              </div>
+            </div>
           </div>
+
+          {/* Performance strip */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-6">
+            {[
+              {
+                to: "/company/analytics",
+                icon: Eye,
+                label: "Views",
+                value: job.views_count ?? 0,
+                action: "See analytics",
+                tone: "bg-slate-100 border-slate-300 hover:border-slate-400 hover:bg-slate-200/60",
+                badge: "bg-slate-800 text-white",
+                text: "text-slate-700",
+              },
+              {
+                to: `/company/applicants?job=${job.id}`,
+                icon: Users,
+                label: "Applicants",
+                value: job.applications_count,
+                action: "Review",
+                tone: "bg-blue-50 border-blue-200 hover:border-blue-400 hover:bg-blue-100/70",
+                badge: "bg-blue-600 text-white",
+                text: "text-blue-700",
+              },
+              {
+                to: "/company/analytics",
+                icon: ChartBar,
+                label: "Conversion",
+                value: job.views_count ? `${Math.round((job.applications_count / job.views_count) * 100)}%` : "—",
+                action: "Views → applicants",
+                tone: "bg-emerald-50 border-emerald-200 hover:border-emerald-400 hover:bg-emerald-100/70",
+                badge: "bg-emerald-600 text-white",
+                text: "text-emerald-700",
+              },
+            ].map((s) => {
+              const Icon = s.icon;
+              return (
+                <Link
+                  key={s.label}
+                  to={s.to}
+                  className={`group flex items-center gap-3 rounded-xl border px-4 py-3 shadow-sm transition-all hover:shadow-md ${s.tone}`}
+                >
+                  <span className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 ${s.badge}`}>
+                    <Icon size={20} weight="bold" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm text-slate-700">{s.label}</span>
+                    <span className="block text-2xl font-semibold text-slate-900 tabular-nums">{s.value}</span>
+                  </span>
+                  <span className={`text-sm font-medium ${s.text} flex items-center gap-1 whitespace-nowrap`}>
+                    <span className="hidden md:inline">{s.action}</span>
+                    <CaretRight size={14} weight="bold" className="transition-transform group-hover:translate-x-0.5" />
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] gap-6 items-start">
+          {/* Main */}
+          <main className="space-y-6 min-w-0">
+            <section className="bg-white rounded-xl border border-slate-300 shadow-sm p-6">
+              <h2 className="text-base font-semibold text-slate-900 mb-3">About the role</h2>
+              <div className="text-[15px] leading-7 text-slate-700 whitespace-pre-wrap break-words max-w-prose">
+                {job.description || "No description yet."}
+              </div>
+            </section>
+
+            <section className="bg-white rounded-xl border border-slate-300 shadow-sm p-6">
+              <div className="flex items-start justify-between gap-4 mb-4">
+                <div>
+                  <h2 className="text-base font-semibold text-slate-900">Skills</h2>
+                  <p className="text-sm text-slate-600 mt-0.5">Used to rank matching talent for this job.</p>
+                </div>
+                <Link
+                  to={`/company/jobs/${job.id}/edit`}
+                  className="text-sm font-medium text-primary hover:text-primary/80 whitespace-nowrap"
+                >
+                  Edit skills
+                </Link>
+              </div>
+              {jobSkills.length > 0 ? (
+                <JobSkillsList rows={jobSkills} />
+              ) : (
+                <p className="text-sm text-slate-600 rounded-lg border border-dashed border-slate-300 p-4 text-center">
+                  No skills added. Add a few so we can find matching talent.
+                </p>
+              )}
+            </section>
+          </main>
 
           {/* Sidebar */}
-          <div className="space-y-6">
-            {/* Salary Info */}
-            {(job.salary_min || job.salary_max) && (
-              <motion.div
-                initial={{ opacity: 0, x: 16 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: 0.2 }}
-                className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6"
-              >
-                <h3 className="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
-                  <CurrencyDollar size={20} weight="regular" className="text-green-600" />
-                  Compensation
-                </h3>
-                <div className="text-center">
-                  <div className="text-3xl font-bold text-slate-900 mb-2">
-                    {job.salary_min && job.salary_max
-                      ? `${job.currency} ${job.salary_min.toLocaleString()} - ${job.salary_max.toLocaleString()}`
-                      : job.salary_min
-                        ? `${job.currency} ${job.salary_min.toLocaleString()}+`
-                        : `${job.currency} Up to ${job.salary_max?.toLocaleString()}`}
-                  </div>
-                  <p className="text-slate-600 font-medium">per year</p>
-                </div>
-              </motion.div>
-            )}
-
-            {/* Quick Actions */}
-            <motion.div
-              initial={{ opacity: 0, x: 16 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: 0.25 }}
-              className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6"
-            >
-              <h3 className="text-lg font-bold text-slate-900 mb-4">Quick Actions</h3>
-              <div className="space-y-3">
-                <button
-                  onClick={() => navigate(`/company/applicants?job=${job.id}`)}
-                  className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-primary text-white rounded-lg font-semibold hover:bg-blue-700 transition-colors"
+          <aside className="lg:sticky lg:top-6 space-y-4">
+            <div className="bg-white rounded-xl border border-slate-300 shadow-sm p-5">
+              <h3 className="text-sm font-semibold text-slate-900">Hiring</h3>
+              <p className="text-sm text-slate-600 mt-0.5">
+                {job.applications_count === 0
+                  ? "No applicants yet."
+                  : `${job.applications_count} ${job.applications_count === 1 ? "person has" : "people have"} applied.`}
+              </p>
+              <div className="mt-4 space-y-2">
+                <Link
+                  to={`/company/applicants?job=${job.id}`}
+                  className="flex items-center justify-center gap-2 w-full h-10 rounded-lg bg-primary text-white text-sm font-semibold hover:bg-primary/90 transition-colors"
                 >
-                  <Users size={20} weight="regular" />
-                  View Applications
-                </button>
-                <button
-                  onClick={() => navigate(`/company/jobs/${job.id}/matching`)}
-                  className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-white text-primary border border-slate-200 rounded-lg font-semibold hover:bg-slate-50 transition-colors"
+                  <Users size={16} />
+                  Review applicants
+                </Link>
+                <Link
+                  to={`/company/matches?job_id=${job.id}`}
+                  className="flex items-center justify-center gap-2 w-full h-10 rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-800 hover:bg-slate-50 hover:border-slate-400 transition-colors"
                 >
-                  <Star size={20} weight="regular" />
-                  Find Matching Talents
-                </button>
+                  <Sparkle size={16} />
+                  Find matching talent
+                </Link>
               </div>
-            </motion.div>
+            </div>
 
-            {/* Job Details */}
-            <motion.div
-              initial={{ opacity: 0, x: 16 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: 0.3 }}
-              className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6"
-            >
-              <h3 className="text-lg font-bold text-slate-900 mb-4">Job Details</h3>
-              <div className="space-y-4">
-                <div className="flex items-start gap-3">
-                  <div className="p-2 bg-slate-50 rounded-lg border border-slate-200">
-                    <Briefcase size={16} weight="regular" className="text-primary" />
+            <div className="bg-white rounded-xl border border-slate-300 shadow-sm p-5">
+              <h3 className="text-sm font-semibold text-slate-900 mb-3">Details</h3>
+              <dl className="space-y-3">
+                {details.map(({ icon: Icon, label, value }) => (
+                  <div key={label} className="flex items-center justify-between gap-3 text-sm">
+                    <dt className="flex items-center gap-2 text-slate-600">
+                      <Icon size={16} className="text-slate-500" />
+                      {label}
+                    </dt>
+                    <dd className="font-medium text-slate-900 text-right truncate">{value}</dd>
                   </div>
-                  <div className="flex-1">
-                    <p className="text-sm font-medium text-slate-500">Employment Type</p>
-                    <p className="text-sm font-semibold text-slate-900 capitalize">
-                      {job.employment_type.replace("_", " ")}
-                    </p>
-                  </div>
-                </div>
-                <div className="flex items-start gap-3">
-                  <div className="p-2 bg-slate-50 rounded-lg border border-slate-200">
-                    <MapPin size={16} weight="regular" className="text-primary" />
-                  </div>
-                  <div className="flex-1">
-                    <p className="text-sm font-medium text-slate-500">Location</p>
-                    <p className="text-sm font-semibold text-slate-900">{job.location}</p>
-                  </div>
-                </div>
-                <div className="flex items-start gap-3">
-                  <div className="p-2 bg-slate-50 rounded-lg border border-slate-200">
-                    <Calendar size={16} weight="regular" className="text-primary" />
-                  </div>
-                  <div className="flex-1">
-                    <p className="text-sm font-medium text-slate-500">Posted On</p>
-                    <p className="text-sm font-semibold text-slate-900">
-                      {new Date(job.created_at).toLocaleDateString("en-US", {
-                        year: "numeric",
-                        month: "long",
-                        day: "numeric",
-                      })}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </motion.div>
-          </div>
+                ))}
+              </dl>
+            </div>
+          </aside>
         </div>
       </div>
+
+      <ConfirmationModal
+        isOpen={confirmDelete}
+        onClose={() => setConfirmDelete(false)}
+        onConfirm={handleDelete}
+        type="danger"
+        title="Delete this job?"
+        message={
+          <>
+            <span className="font-medium text-slate-900">{job.title}</span> will be permanently removed and
+            talents will no longer see it. This can't be undone.
+          </>
+        }
+        confirmText="Delete job"
+        cancelText="Keep job"
+      />
     </div>
   );
 };

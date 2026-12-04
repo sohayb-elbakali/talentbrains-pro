@@ -1,17 +1,24 @@
-import { motion } from 'framer-motion';
 import React from 'react';
+import BackButton from "../../components/ui/BackButton";
 import { notify } from "../../utils/notify";
 import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import JobForm from '../../components/company/JobForm';
 import { useAuth } from "../../hooks/useAuth";
 import { db } from "../../lib/supabase/index";
-import { Briefcase } from 'lucide-react';
 
 const CreateJobPage: React.FC = () => {
   const { user, profile } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+
+  // Hiring defaults from Settings pre-fill the form. Keyed on the JSON so a
+  // profile refresh with the same values doesn't reset what's been typed.
+  const defaultsKey = JSON.stringify((profile as any)?.preferences?.job_defaults || null);
+  const jobDefaults = React.useMemo(() => {
+    const d = JSON.parse(defaultsKey);
+    return d ? { employment_type: d.employment_type, experience_level: d.experience_level, remote_allowed: !!d.remote_allowed } : undefined;
+  }, [defaultsKey]);
 
   const handleSubmit = async (data: any) => {
     if (!user || !profile) {
@@ -91,38 +98,16 @@ const CreateJobPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-purple-50 via-white to-blue-50 py-8">
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="mb-8"
-        >
-          <div className="flex items-center gap-4 mb-4">
-            <div className="relative">
-              <div className="absolute inset-0 bg-gradient-to-br from-purple-400 to-blue-400 rounded-2xl blur opacity-30"></div>
-              <div className="relative w-16 h-16 bg-gradient-to-br from-purple-100 to-blue-100 rounded-2xl flex items-center justify-center border-2 border-white shadow-lg">
-                <Briefcase className="h-8 w-8 text-purple-600" />
-              </div>
-            </div>
-            <div>
-              <h1 className="text-4xl font-bold text-gray-900 bg-gradient-to-r from-purple-600 to-blue-600 bg-clip-text text-transparent">
-                Create a New Job Posting
-              </h1>
-              <p className="text-gray-600 text-lg mt-1">
-                Fill out the details below to find your next great hire
-              </p>
-            </div>
-          </div>
-        </motion.div>
-
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1 }}
-        >
-          <JobForm onSubmit={handleSubmit} />
-        </motion.div>
+    <div className="min-h-screen bg-slate-50">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-6">
+        <BackButton fallback="/company/jobs" label="All jobs" />
+        <header className="mt-6 mb-8">
+          <h1 className="text-2xl font-semibold text-slate-900">Post a job</h1>
+          <p className="text-sm text-slate-600 mt-1">
+            It goes live as soon as you publish. You can edit or pause it any time.
+          </p>
+        </header>
+        <JobForm onSubmit={handleSubmit} initialValues={jobDefaults} />
       </div>
     </div>
   );

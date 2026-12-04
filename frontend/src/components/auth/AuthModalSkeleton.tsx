@@ -10,7 +10,7 @@ function SkeletonPulse({ className, animate = true }: SkeletonProps) {
     return (
         <div
             className={cn(
-                'bg-gradient-to-r from-slate-200 via-slate-100 to-slate-200 rounded-lg',
+                'bg-slate-100 animate-pulse rounded-lg',
                 animate && 'animate-shimmer bg-[length:200%_100%]',
                 className
             )}

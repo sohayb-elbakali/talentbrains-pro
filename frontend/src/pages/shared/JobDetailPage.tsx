@@ -1,40 +1,58 @@
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import {
-  ArrowLeft,
   Briefcase,
   Buildings,
-  Calendar,
+  CalendarBlank,
   CheckCircle,
-  CurrencyDollar,
+  Clock,
   FileText,
+  Globe,
   MapPin,
   Upload,
   X,
-  Clock,
+  ChartBar,
+  CircleNotch,
 } from "@phosphor-icons/react";
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useEffect, useState } from "react";
 import { notify } from "../../utils/notify";
 import { useNavigate, useParams } from "react-router-dom";
 import { useAuth, useUserData } from "../../hooks/useAuth";
 import { db } from "../../lib/supabase/index";
-import SkillsDisplay from "../../components/skills/SkillsDisplay";
 import LoadingSpinner from "../../components/ui/LoadingSpinner";
+import BackButton from "../../components/ui/BackButton";
+import JobSkillsList from "../../components/jobs/JobSkillsList";
+import { longDate, pretty, salaryText, timeAgo, workplace } from "../../lib/jobFormat";
 
 interface Job {
   id: string;
   title: string;
   description: string;
-  location: string;
-  employment_type: string;
+  location?: string;
+  employment_type?: string;
+  experience_level?: string;
+  remote_allowed?: boolean;
   salary_min?: number;
   salary_max?: number;
-  currency: string;
+  currency?: string;
+  benefits?: string[];
+  requirements?: string;
+  application_deadline?: string;
   status: string;
   created_at: string;
   updated_at: string;
   company_name?: string;
   avatar_url?: string | null;
 }
+
+const APP_STATUS: Record<string, { label: string; dot: string; note: string }> = {
+  pending: { label: "Applied", dot: "bg-slate-400", note: "The company hasn't reviewed it yet." },
+  reviewed: { label: "Reviewed", dot: "bg-blue-300", note: "The company has looked at your application." },
+  interview: { label: "Interview", dot: "bg-blue-600", note: "You've been invited to interview." },
+  offer: { label: "Offer received", dot: "bg-emerald-500", note: "Congratulations — you have an offer." },
+  accepted: { label: "Accepted", dot: "bg-emerald-500", note: "You accepted this offer." },
+  rejected: { label: "Not selected", dot: "bg-red-400", note: "The company chose other candidates." },
+  withdrawn: { label: "Withdrawn", dot: "bg-slate-300", note: "You withdrew this application." },
+};
 
 const JobDetailPage: React.FC = () => {
   const { jobId } = useParams<{ jobId: string }>();
@@ -55,18 +73,9 @@ const JobDetailPage: React.FC = () => {
   const [checkingApplication, setCheckingApplication] = useState(false);
   const [jobSkills, setJobSkills] = useState<any[]>([]);
 
-  const transformedJobSkills = useMemo(() => {
-    return jobSkills.map((item: any) => {
-      const skillName = item.skill?.name || item.skill_name || "Unknown Skill";
-      return {
-        skill_id: item.skill?.id || item.skill_id,
-        skill_name: skillName,
-        name: skillName,
-        proficiency_level: item.proficiency_level || 3,
-        is_required: item.is_required !== undefined ? item.is_required : true,
-      };
-    });
-  }, [jobSkills]);
+  // A job opened from a shared link has no history; send Back to the job list.
+  const fallback =
+    profile?.role === "company" ? "/company/jobs" : profile?.role === "talent" ? "/talent/jobs" : "/jobs";
 
   useEffect(() => {
     const fetchJob = async () => {
@@ -78,10 +87,9 @@ const JobDetailPage: React.FC = () => {
           return;
         }
         setJob(data);
-
         const { data: skillsData } = await db.getJobSkills(jobId);
         setJobSkills(skillsData || []);
-      } catch (err) {
+      } catch {
         notify.showError("An unexpected error occurred");
       } finally {
         setLoading(false);
@@ -91,38 +99,45 @@ const JobDetailPage: React.FC = () => {
   }, [jobId]);
 
   useEffect(() => {
-    const checkExistingApplication = async () => {
+    const check = async () => {
       if (!jobId || !talent?.id) return;
       setCheckingApplication(true);
       try {
         const { data, error } = await db.getApplications({ job_id: jobId, talent_id: talent.id });
-        if (!error && data && data.length > 0) {
-          setExistingApplication(data[0]);
-        }
-      } catch (err) {
-        // Silent
+        if (!error && data && data.length > 0) setExistingApplication(data[0]);
       } finally {
         setCheckingApplication(false);
       }
     };
-    checkExistingApplication();
+    check();
   }, [jobId, talent?.id]);
+
+  // Escape closes the apply panel
+  useEffect(() => {
+    if (!showApplyModal) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !submitting && setShowApplyModal(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [showApplyModal, submitting]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      const allowedTypes = ["application/pdf", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"];
-      if (!allowedTypes.includes(file.type)) {
-        notify.showError("Please upload a PDF or Word document");
-        return;
-      }
-      if (file.size > 5 * 1024 * 1024) {
-        notify.showError("File size must be less than 5MB");
-        return;
-      }
-      setResumeFile(file);
-      setResumeUrl("");
+    if (!file) return;
+    const allowed = [
+      "application/pdf",
+      "application/msword",
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    ];
+    if (!allowed.includes(file.type)) {
+      notify.showError("Please upload a PDF or Word document");
+      return;
     }
+    if (file.size > 5 * 1024 * 1024) {
+      notify.showError("File size must be less than 5MB");
+      return;
+    }
+    setResumeFile(file);
+    setResumeUrl("");
   };
 
   const handleApply = async (e: React.FormEvent) => {
@@ -143,50 +158,39 @@ const JobDetailPage: React.FC = () => {
       notify.showError("Please provide a resume");
       return;
     }
+    if (!talent) {
+      notify.showError("Please complete your profile first.");
+      return;
+    }
 
     setSubmitting(true);
     try {
-      if (!talent) {
-        notify.showError("Please complete your profile first.");
-        setSubmitting(false);
-        return;
-      }
-
       let finalResumeUrl = resumeUrl;
       if (resumeFile) {
         setUploadingResume(true);
-        try {
-          const fileExt = resumeFile.name.split(".").pop();
-          const fileName = `${user.id}/${job.id}/${Date.now()}.${fileExt}`;
-          const { supabase } = await import("../../lib/supabase/index");
-          const { error: uploadError } = await supabase.storage.from("resumes").upload(fileName, resumeFile);
-          if (uploadError) {
-            notify.showError("Failed to upload resume. Please use a resume URL instead.");
-            setUploadingResume(false);
-            setSubmitting(false);
-            return;
-          }
-          const { data: { publicUrl } } = supabase.storage.from("resumes").getPublicUrl(fileName);
-          finalResumeUrl = publicUrl;
-          setUploadingResume(false);
-        } catch (err) {
-          notify.showError("Resume upload failed.");
-          setUploadingResume(false);
-          setSubmitting(false);
+        const fileExt = resumeFile.name.split(".").pop();
+        const fileName = `${user.id}/${job.id}/${Date.now()}.${fileExt}`;
+        const { supabase } = await import("../../lib/supabase/index");
+        const { error: uploadError } = await supabase.storage.from("resumes").upload(fileName, resumeFile);
+        if (uploadError) {
+          notify.showError("Failed to upload resume. Please use a resume link instead.");
           return;
         }
+        const {
+          data: { publicUrl },
+        } = supabase.storage.from("resumes").getPublicUrl(fileName);
+        finalResumeUrl = publicUrl;
+        setUploadingResume(false);
       }
 
-      const applicationData = {
+      const { data: newApplication, error } = await db.createApplication({
         job_id: job.id,
         talent_id: talent.id,
         status: "pending",
         cover_letter: coverLetter,
         custom_resume_url: finalResumeUrl || undefined,
         applied_at: new Date().toISOString(),
-      };
-
-      const { data: newApplication, error } = await db.createApplication(applicationData);
+      });
       if (error) {
         notify.showError("Failed to submit application");
       } else {
@@ -197,7 +201,7 @@ const JobDetailPage: React.FC = () => {
         setResumeUrl("");
         setResumeFile(null);
       }
-    } catch (err: any) {
+    } catch {
       notify.showError("An unexpected error occurred.");
     } finally {
       setSubmitting(false);
@@ -205,265 +209,360 @@ const JobDetailPage: React.FC = () => {
     }
   };
 
-  if (userDataLoading || loading) {
-    return <LoadingSpinner fullScreen />;
-  }
+  const backButton = <BackButton fallback={fallback} label="Back to jobs" />;
 
-  if (userDataError) {
+  if (userDataLoading || loading) return <LoadingSpinner fullScreen />;
+
+  if (userDataError || !job) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
-        <div className="text-center">
-          <h2 className="text-xl font-bold text-slate-900 mb-2">Error</h2>
-          <p className="text-slate-600">{userDataError.message}</p>
+      <div className="min-h-screen bg-slate-50">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6">
+          {backButton}
+          <div className="mt-16 text-center">
+            <h2 className="text-xl font-semibold text-slate-900">
+              {userDataError ? "Something went wrong" : "This job isn't available"}
+            </h2>
+            <p className="text-sm text-slate-600 mt-1">
+              {userDataError ? userDataError.message : "It may have been closed or removed."}
+            </p>
+          </div>
         </div>
       </div>
     );
   }
 
-  if (!job) {
-    return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
-        <div className="text-center">
-          <h2 className="text-xl font-bold text-slate-900 mb-2">Job Not Found</h2>
-          <button onClick={() => navigate("/jobs")} className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
-            Back to Jobs
-          </button>
-        </div>
-      </div>
-    );
-  }
+  const salary = salaryText(job);
+  const isOpen = job.status === "active";
+  const appStatus = existingApplication ? APP_STATUS[existingApplication.status] ?? APP_STATUS.pending : null;
 
-  const getStatusBadge = (status: string) => {
-    const colors: Record<string, string> = {
-      pending: "bg-amber-100 text-amber-700",
-      reviewed: "bg-blue-100 text-blue-700",
-      interview: "bg-purple-100 text-purple-700",
-      offer: "bg-green-100 text-green-700",
-      rejected: "bg-red-100 text-red-700",
-    };
-    return colors[status.toLowerCase()] || "bg-slate-100 text-slate-700";
-  };
+  const facts = [
+    { icon: Briefcase, label: "Job type", value: pretty(job.employment_type) },
+    { icon: ChartBar, label: "Experience", value: pretty(job.experience_level) },
+    { icon: MapPin, label: "Location", value: job.location },
+    { icon: Globe, label: "Workplace", value: workplace(job.remote_allowed) },
+    { icon: CalendarBlank, label: "Posted", value: timeAgo(job.created_at) },
+    { icon: Clock, label: "Apply by", value: longDate(job.application_deadline) },
+  ].filter((f) => f.value);
+
+  const applyBlock = checkingApplication ? (
+    <div className="h-10 w-full rounded-lg bg-slate-100 animate-pulse" />
+  ) : existingApplication && appStatus ? (
+    <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+      <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+        <CheckCircle size={18} weight="fill" className="text-emerald-600" />
+        You applied {timeAgo(existingApplication.applied_at || existingApplication.created_at)}
+      </div>
+      <div className="mt-2 flex items-center gap-2 text-sm text-slate-700">
+        <span className={`w-2 h-2 rounded-full ${appStatus.dot}`} />
+        <span className="font-medium">{appStatus.label}</span>
+      </div>
+      <p className="mt-1 text-xs text-slate-600">{appStatus.note}</p>
+    </div>
+  ) : (
+    <button
+      onClick={() => (user ? setShowApplyModal(true) : navigate("/"))}
+      disabled={!isOpen}
+      className="w-full h-10 rounded-lg bg-primary text-white text-sm font-semibold hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+    >
+      {!isOpen ? "No longer accepting applications" : !user ? "Sign in to apply" : "Apply now"}
+    </button>
+  );
 
   return (
-    <div className="min-h-screen bg-slate-50 py-6">
-      <div className="max-w-4xl mx-auto px-4">
-        {/* Back Button */}
-        <button
-          onClick={() => navigate(-1)}
-          className="flex items-center gap-2 text-slate-600 hover:text-blue-600 mb-6 transition-colors"
-        >
-          <ArrowLeft size={18} weight="bold" />
-          <span className="font-medium">Back</span>
-        </button>
+    <div className="min-h-screen bg-slate-50 pb-24 lg:pb-12">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6">
+        {/* Back */}
+        <div className="flex items-center gap-3 mb-6 min-w-0">
+          {backButton}
+          <span className="hidden sm:block text-sm text-slate-500 truncate">
+            Jobs <span className="mx-1 text-slate-400">/</span>
+            <span className="text-slate-700">{job.title}</span>
+          </span>
+        </div>
 
-        {/* Job Header */}
-        <div className="bg-white rounded-xl border border-slate-200 p-6 mb-6">
-          <div className="flex items-start gap-4">
-            {/* Company Logo */}
-            <div className="w-14 h-14 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center flex-shrink-0">
-              {job.avatar_url ? (
-                <img src={job.avatar_url} alt="" className="w-full h-full rounded-xl object-cover" />
-              ) : (
-                <Buildings size={28} weight="regular" className="text-blue-500" />
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] gap-6 items-start">
+          {/* Main column */}
+          <main className="space-y-6 min-w-0">
+            {/* Header */}
+            <section className="bg-white rounded-xl border border-slate-300 shadow-sm p-6">
+              <div className="flex items-start gap-4">
+                <div className="w-14 h-14 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-center overflow-hidden flex-shrink-0">
+                  {job.avatar_url ? (
+                    <img src={job.avatar_url} alt="" className="w-full h-full object-cover" />
+                  ) : (
+                    <Buildings size={26} className="text-slate-500" />
+                  )}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-medium text-slate-600">{job.company_name}</p>
+                  <h1 className="text-2xl font-semibold text-slate-900 leading-tight mt-0.5">{job.title}</h1>
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-3 text-sm text-slate-600">
+                    {job.location && (
+                      <span className="inline-flex items-center gap-1.5">
+                        <MapPin size={16} className="text-slate-500" /> {job.location}
+                      </span>
+                    )}
+                    {job.employment_type && (
+                      <span className="inline-flex items-center gap-1.5">
+                        <Briefcase size={16} className="text-slate-500" /> {pretty(job.employment_type)}
+                      </span>
+                    )}
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className={`w-2 h-2 rounded-full ${isOpen ? "bg-emerald-500" : "bg-slate-400"}`} />
+                      {isOpen ? "Actively hiring" : pretty(job.status)}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* About */}
+            <section className="bg-white rounded-xl border border-slate-300 shadow-sm p-6">
+              <h2 className="text-base font-semibold text-slate-900 mb-3">About the role</h2>
+              <div className="text-[15px] leading-7 text-slate-700 whitespace-pre-wrap break-words max-w-prose">
+                {job.description || "No description provided."}
+              </div>
+
+              {job.requirements && (
+                <>
+                  <h3 className="text-base font-semibold text-slate-900 mt-8 mb-3">Requirements</h3>
+                  <div className="text-[15px] leading-7 text-slate-700 whitespace-pre-wrap break-words max-w-prose">
+                    {job.requirements}
+                  </div>
+                </>
+              )}
+            </section>
+
+            {/* Skills */}
+            {jobSkills.length > 0 && (
+              <section className="bg-white rounded-xl border border-slate-300 shadow-sm p-6">
+                <h2 className="text-base font-semibold text-slate-900">Skills</h2>
+                <p className="text-sm text-slate-600 mt-0.5 mb-4">Bars show the expected level, from beginner to expert.</p>
+                <JobSkillsList rows={jobSkills} />
+              </section>
+            )}
+
+            {/* Benefits */}
+            {job.benefits && job.benefits.length > 0 && (
+              <section className="bg-white rounded-xl border border-slate-300 shadow-sm p-6">
+                <h2 className="text-base font-semibold text-slate-900 mb-3">Benefits</h2>
+                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {job.benefits.map((b) => (
+                    <li key={b} className="flex items-start gap-2 text-sm text-slate-700">
+                      <CheckCircle size={18} className="text-emerald-600 flex-shrink-0 mt-px" />
+                      {b}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+          </main>
+
+          {/* Sidebar */}
+          <aside className="lg:sticky lg:top-6 space-y-4">
+            <div className="bg-white rounded-xl border border-slate-300 shadow-sm p-5">
+              <p className="text-xs font-medium text-slate-500">Salary</p>
+              <p className="text-xl font-semibold text-slate-900 tabular-nums mt-0.5">
+                {salary ?? <span className="text-base font-medium text-slate-500">Not disclosed</span>}
+              </p>
+
+              <div className="mt-4">{applyBlock}</div>
+
+              {facts.length > 0 && (
+                <dl className="mt-5 pt-4 border-t border-slate-200 space-y-3">
+                  {facts.map(({ icon: Icon, label, value }) => (
+                    <div key={label} className="flex items-center justify-between gap-3 text-sm">
+                      <dt className="flex items-center gap-2 text-slate-600">
+                        <Icon size={16} className="text-slate-500" />
+                        {label}
+                      </dt>
+                      <dd className="font-medium text-slate-900 text-right truncate">{value}</dd>
+                    </div>
+                  ))}
+                </dl>
               )}
             </div>
 
-            <div className="flex-1">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <h1 className="text-2xl font-bold text-slate-900">{job.title}</h1>
-                  <p className="text-blue-600 font-medium">{job.company_name}</p>
+            {job.company_name && (
+              <div className="bg-white rounded-xl border border-slate-300 shadow-sm p-5 flex items-center gap-3">
+                <div className="w-10 h-10 rounded-lg border border-slate-200 bg-slate-50 flex items-center justify-center overflow-hidden flex-shrink-0">
+                  {job.avatar_url ? (
+                    <img src={job.avatar_url} alt="" className="w-full h-full object-cover" />
+                  ) : (
+                    <Buildings size={20} className="text-slate-500" />
+                  )}
                 </div>
-                <span className="px-3 py-1 bg-blue-100 text-blue-700 text-xs font-bold rounded-full uppercase">
-                  {job.status}
-                </span>
+                <div className="min-w-0">
+                  <p className="text-xs text-slate-500">Posted by</p>
+                  <p className="text-sm font-semibold text-slate-900 truncate">{job.company_name}</p>
+                </div>
               </div>
-
-              {/* Meta Info */}
-              <div className="flex flex-wrap gap-4 mt-3 text-sm text-slate-500">
-                <span className="flex items-center gap-1">
-                  <MapPin size={16} /> {job.location}
-                </span>
-                <span className="flex items-center gap-1">
-                  <Briefcase size={16} /> {job.employment_type.replace("_", " ")}
-                </span>
-                <span className="flex items-center gap-1">
-                  <Calendar size={16} /> Posted {new Date(job.created_at).toLocaleDateString()}
-                </span>
-                {(job.salary_min || job.salary_max) && (
-                  <span className="flex items-center gap-1 text-green-600 font-medium">
-                    <CurrencyDollar size={16} />
-                    {job.salary_min && job.salary_max
-                      ? `${job.currency} ${job.salary_min.toLocaleString()} - ${job.salary_max.toLocaleString()}`
-                      : job.salary_min
-                        ? `${job.currency} ${job.salary_min.toLocaleString()}+`
-                        : `Up to ${job.currency} ${job.salary_max?.toLocaleString()}`}
-                  </span>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* Apply Button */}
-          <div className="mt-6 pt-4 border-t border-slate-100">
-            {checkingApplication ? (
-              <div className="w-32 h-10 bg-slate-100 animate-pulse rounded-lg" />
-            ) : existingApplication ? (
-              <div className="flex items-center gap-3">
-                <span className="px-4 py-2 bg-green-100 text-green-700 rounded-lg font-medium flex items-center gap-2">
-                  <CheckCircle size={18} weight="bold" />
-                  Applied
-                </span>
-                <span className={`px-3 py-1.5 rounded-lg text-sm font-medium ${getStatusBadge(existingApplication.status)}`}>
-                  {existingApplication.status}
-                </span>
-              </div>
-            ) : (
-              <button
-                onClick={() => setShowApplyModal(true)}
-                disabled={job.status !== "active" || !user}
-                className="px-6 py-2.5 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 disabled:opacity-50"
-              >
-                {!user ? "Sign In to Apply" : "Apply Now"}
-              </button>
             )}
-          </div>
+          </aside>
         </div>
-
-        {/* Description */}
-        <div className="bg-white rounded-xl border border-slate-200 p-6 mb-6">
-          <h2 className="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
-            <FileText size={20} className="text-blue-600" />
-            Job Description
-          </h2>
-          <div className="text-slate-700 leading-relaxed whitespace-pre-wrap">
-            {job.description}
-          </div>
-        </div>
-
-        {/* Skills */}
-        {jobSkills.length > 0 && (
-          <div className="bg-white rounded-xl border border-slate-200 p-6">
-            <h2 className="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
-              <CheckCircle size={20} className="text-blue-600" />
-              Required Skills
-            </h2>
-            <SkillsDisplay skills={transformedJobSkills} variant="card" showProficiency={true} />
-          </div>
-        )}
       </div>
 
-      {/* Apply Modal */}
-      {showApplyModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            className="bg-white rounded-xl shadow-xl w-full max-w-md"
+      {/* Mobile: apply bar pinned to the bottom */}
+      {!existingApplication && !checkingApplication && (
+        <div className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-300 px-4 py-3 flex items-center gap-3">
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold text-slate-900 truncate">{job.title}</p>
+            {salary && <p className="text-xs text-slate-600 tabular-nums">{salary}</p>}
+          </div>
+          <button
+            onClick={() => (user ? setShowApplyModal(true) : navigate("/"))}
+            disabled={!isOpen}
+            className="h-10 px-5 rounded-lg bg-primary text-white text-sm font-semibold hover:bg-primary/90 disabled:opacity-50"
           >
-            <div className="border-b border-slate-100 px-5 py-4 flex items-center justify-between">
-              <div>
-                <h2 className="font-semibold text-slate-900">{job.title}</h2>
-                <p className="text-slate-500 text-sm">{job.company_name}</p>
-              </div>
-              <button onClick={() => setShowApplyModal(false)} className="p-1.5 hover:bg-slate-100 rounded-lg">
-                <X size={18} />
-              </button>
-            </div>
-
-            <form onSubmit={handleApply} className="p-5 space-y-4">
-              {talent && (
-                <div className="flex items-center gap-3 p-3 bg-slate-50 rounded-lg">
-                  <div className="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center text-white font-bold">
-                    {profile?.full_name?.charAt(0) || "U"}
-                  </div>
-                  <div>
-                    <p className="font-medium text-slate-900">{profile?.full_name}</p>
-                    <p className="text-xs text-slate-500">{profile?.email}</p>
-                  </div>
-                </div>
-              )}
-
-              <div>
-                <label className="block text-slate-700 font-medium mb-1.5 text-sm">
-                  Cover Letter <span className="text-red-500">*</span>
-                </label>
-                <textarea
-                  className="w-full border border-slate-200 rounded-lg p-3 min-h-[100px] focus:border-blue-500 focus:ring-1 focus:ring-blue-100 resize-none"
-                  value={coverLetter}
-                  onChange={(e) => setCoverLetter(e.target.value)}
-                  placeholder="Why are you a great fit for this role?"
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="block text-slate-700 font-medium mb-1.5 text-sm">
-                  Resume <span className="text-red-500">*</span>
-                </label>
-                <div className="border-2 border-dashed border-slate-200 rounded-lg p-4 text-center hover:border-blue-300 transition-colors">
-                  <input
-                    type="file"
-                    id="resume-upload"
-                    className="hidden"
-                    accept=".pdf,.doc,.docx"
-                    onChange={handleFileChange}
-                  />
-                  <label htmlFor="resume-upload" className="cursor-pointer">
-                    {resumeFile ? (
-                      <div className="flex items-center justify-center gap-2 text-blue-600">
-                        <FileText size={20} />
-                        <span className="font-medium">{resumeFile.name}</span>
-                        <CheckCircle size={18} className="text-green-500" />
-                      </div>
-                    ) : (
-                      <div className="flex items-center justify-center gap-2 text-slate-500">
-                        <Upload size={20} />
-                        <span>Upload resume (PDF, DOC)</span>
-                      </div>
-                    )}
-                  </label>
-                </div>
-                <div className="flex items-center gap-2 mt-2">
-                  <span className="text-xs text-slate-400">or</span>
-                  <input
-                    type="url"
-                    className="flex-1 border border-slate-200 rounded-lg px-3 py-2 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-100 disabled:bg-slate-50"
-                    value={resumeUrl}
-                    onChange={(e) => { setResumeUrl(e.target.value); if (e.target.value) setResumeFile(null); }}
-                    placeholder="Paste resume link"
-                    disabled={!!resumeFile}
-                  />
-                </div>
-              </div>
-
-              <div className="flex gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setShowApplyModal(false)}
-                  className="flex-1 py-2.5 border border-slate-200 text-slate-600 rounded-lg font-medium hover:bg-slate-50"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={submitting || uploadingResume || !coverLetter.trim() || (!resumeUrl.trim() && !resumeFile)}
-                  className="flex-1 py-2.5 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 disabled:opacity-50 flex items-center justify-center gap-2"
-                >
-                  {submitting || uploadingResume ? (
-                    <>
-                      <Clock size={16} className="animate-spin" />
-                      {uploadingResume ? "Uploading..." : "Sending..."}
-                    </>
-                  ) : (
-                    "Submit Application"
-                  )}
-                </button>
-              </div>
-            </form>
-          </motion.div>
+            {!user ? "Sign in" : "Apply"}
+          </button>
         </div>
       )}
+
+      {/* Apply panel */}
+      <AnimatePresence>
+        {showApplyModal && (
+          <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.15 }}
+              className="absolute inset-0 bg-slate-900/40"
+              onClick={() => !submitting && setShowApplyModal(false)}
+            />
+            <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="apply-title"
+              initial={{ opacity: 0, y: 8, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 8, scale: 0.98 }}
+              transition={{ duration: 0.15 }}
+              className="relative w-full max-w-lg bg-white rounded-xl border border-slate-200 shadow-xl"
+            >
+              <div className="flex items-start justify-between gap-4 px-6 pt-5 pb-4 border-b border-slate-200">
+                <div className="min-w-0">
+                  <h2 id="apply-title" className="text-base font-semibold text-slate-900">
+                    Apply for {job.title}
+                  </h2>
+                  <p className="text-sm text-slate-600">{job.company_name}</p>
+                </div>
+                <button
+                  onClick={() => setShowApplyModal(false)}
+                  disabled={submitting}
+                  aria-label="Close"
+                  className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+
+              <form onSubmit={handleApply}>
+                <div className="px-6 py-5 space-y-5">
+                  {profile && (
+                    <div className="flex items-center gap-3">
+                      <div className="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center text-sm font-semibold text-slate-700">
+                        {profile.full_name?.charAt(0) || "U"}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium text-slate-900 truncate">{profile.full_name}</p>
+                        <p className="text-xs text-slate-600 truncate">{profile.email}</p>
+                      </div>
+                    </div>
+                  )}
+
+                  <div>
+                    <label htmlFor="cover-letter" className="block text-sm font-medium text-slate-800 mb-1.5">
+                      Cover letter
+                    </label>
+                    <textarea
+                      id="cover-letter"
+                      className="w-full min-h-[120px] rounded-lg border border-slate-300 p-3 text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 resize-y"
+                      value={coverLetter}
+                      onChange={(e) => setCoverLetter(e.target.value)}
+                      placeholder="A few sentences on why you're a great fit for this role"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <span className="block text-sm font-medium text-slate-800 mb-1.5">Resume</span>
+                    <input
+                      type="file"
+                      id="resume-upload"
+                      className="sr-only"
+                      accept=".pdf,.doc,.docx"
+                      onChange={handleFileChange}
+                    />
+                    <label
+                      htmlFor="resume-upload"
+                      className={`flex items-center gap-3 rounded-lg border border-dashed p-3 cursor-pointer transition-colors ${
+                        resumeFile ? "border-primary bg-blue-50" : "border-slate-300 hover:border-slate-400 hover:bg-slate-50"
+                      }`}
+                    >
+                      {resumeFile ? (
+                        <FileText size={20} className="text-primary flex-shrink-0" />
+                      ) : (
+                        <Upload size={20} className="text-slate-500 flex-shrink-0" />
+                      )}
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-medium text-slate-900 truncate">
+                          {resumeFile ? resumeFile.name : "Upload a file"}
+                        </span>
+                        <span className="block text-xs text-slate-600">
+                          {resumeFile ? "Click to replace" : "PDF or Word, up to 5 MB"}
+                        </span>
+                      </span>
+                    </label>
+                    <div className="flex items-center gap-3 my-3">
+                      <span className="h-px flex-1 bg-slate-200" />
+                      <span className="text-xs text-slate-500">or paste a link</span>
+                      <span className="h-px flex-1 bg-slate-200" />
+                    </div>
+                    <input
+                      type="url"
+                      className="w-full h-9 rounded-lg border border-slate-300 px-3 text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 disabled:bg-slate-50 disabled:text-slate-500"
+                      value={resumeUrl}
+                      onChange={(e) => {
+                        setResumeUrl(e.target.value);
+                        if (e.target.value) setResumeFile(null);
+                      }}
+                      placeholder="https://…"
+                      disabled={!!resumeFile}
+                    />
+                  </div>
+                </div>
+
+                <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 px-6 py-4 bg-slate-50 border-t border-slate-200 rounded-b-xl">
+                  <button
+                    type="button"
+                    onClick={() => setShowApplyModal(false)}
+                    disabled={submitting}
+                    className="h-10 px-4 rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-800 hover:bg-slate-50"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={submitting || uploadingResume || !coverLetter.trim() || (!resumeUrl.trim() && !resumeFile)}
+                    className="h-10 px-5 rounded-lg bg-primary text-white text-sm font-semibold hover:bg-primary/90 disabled:opacity-50 inline-flex items-center justify-center gap-2"
+                  >
+                    {submitting || uploadingResume ? (
+                      <>
+                        <CircleNotch size={16} className="animate-spin" />
+                        {uploadingResume ? "Uploading…" : "Submitting…"}
+                      </>
+                    ) : (
+                      "Submit application"
+                    )}
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };

@@ -3,7 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { db } from "../../lib/supabase/index";
 import JobForm from "../../components/company/JobForm";
 import { notify } from "../../utils/notify";
-import { Briefcase, ArrowLeft } from "lucide-react";
+import BackButton from "../../components/ui/BackButton";
 
 export default function EditJobPage() {
     const { jobId } = useParams<{ jobId: string }>();
@@ -86,26 +86,19 @@ export default function EditJobPage() {
     if (loading) {
         return (
             <div className="min-h-screen bg-slate-50 flex items-center justify-center">
-                <div className="text-center">
-                    <div className="animate-spin rounded-full h-12 w-12 border-b-4 border-primary mx-auto"></div>
-                    <p className="mt-4 text-gray-600">Loading job details...</p>
-                </div>
+                <div className="h-6 w-6 rounded-full border-2 border-slate-200 border-t-primary animate-spin" role="status" aria-label="Loading" />
             </div>
         );
     }
 
     if (error) {
         return (
-            <div className="min-h-screen bg-slate-50 flex items-center justify-center">
-                <div className="max-w-md mx-auto p-6">
-                    <div className="bg-red-50 border border-red-200 rounded-xl p-6">
-                        <p className="text-red-800 font-medium">{error}</p>
-                        <button
-                            onClick={() => navigate("/company/jobs")}
-                            className="mt-4 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
-                        >
-                            Back to Jobs
-                        </button>
+            <div className="min-h-screen bg-slate-50">
+                <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-6">
+                    <BackButton fallback="/company/jobs" label="All jobs" preferFallback />
+                    <div className="mt-16 text-center">
+                        <h2 className="text-xl font-semibold text-slate-900">Couldn't load this job</h2>
+                        <p className="text-sm text-slate-600 mt-1">{error}</p>
                     </div>
                 </div>
             </div>
@@ -113,33 +106,14 @@ export default function EditJobPage() {
     }
 
     return (
-        <div className="min-h-screen bg-slate-50 py-8">
-            <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-                {/* Back Button */}
-                <button
-                    onClick={() => navigate(`/company/jobs/${jobId}`)}
-                    className="mb-6 flex items-center gap-2 text-gray-600 hover:text-primary transition-colors"
-                >
-                    <ArrowLeft className="h-4 w-4" />
-                    <span className="text-sm font-medium">Back to Job Details</span>
-                </button>
+        <div className="min-h-screen bg-slate-50">
+            <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-6">
+                <BackButton fallback={`/company/jobs/${jobId}`} label="Back to job" preferFallback />
+                <header className="mt-6 mb-8">
+                    <h1 className="text-2xl font-semibold text-slate-900">Edit job</h1>
+                    <p className="text-sm text-slate-600 mt-1 truncate">{job?.title}</p>
+                </header>
 
-                {/* Page Header */}
-                <div className="bg-white rounded-xl border border-slate-200 p-6 mb-6 shadow-sm">
-                    <div className="flex items-center gap-4">
-                        <div className="w-12 h-12 bg-blue-50 rounded-xl flex items-center justify-center border border-blue-100">
-                            <Briefcase className="h-6 w-6 text-primary" />
-                        </div>
-                        <div>
-                            <h1 className="text-2xl font-bold text-gray-900">Edit Job Posting</h1>
-                            <p className="text-gray-500 text-sm mt-0.5">
-                                Update the details for {job?.title}
-                            </p>
-                        </div>
-                    </div>
-                </div>
-
-                {/* Job Form */}
                 <JobForm
                     initialValues={job}
                     initialSkills={jobSkills}

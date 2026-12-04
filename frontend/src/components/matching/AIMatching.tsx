@@ -70,7 +70,7 @@ export default function AIMatching() {
   };
 
   const getMatchColor = (score: number) => {
-    if (score >= 90) return 'text-green-700 bg-green-100 border-green-200';
+    if (score >= 90) return 'text-white bg-blue-600 border-blue-600';
     if (score >= 80) return 'text-blue-700 bg-blue-100 border-blue-200';
     return 'text-slate-700 bg-slate-100 border-slate-200';
   };
@@ -81,7 +81,7 @@ export default function AIMatching() {
         <div className="text-center mb-16">
           <h2 className="text-3xl sm:text-4xl font-bold text-slate-900 mb-4">
             <span className="text-primary">AI-Powered</span>{' '}
-            <span className="text-orange-500">Smart Matching</span>
+            <span className="text-status-caution">Smart Matching</span>
           </h2>
           <p className="text-xl text-slate-600 max-w-3xl mx-auto">
             Our advanced AI algorithms analyze hundreds of data points to find the perfect matches between talents and opportunities.
@@ -93,8 +93,8 @@ export default function AIMatching() {
           <div className="space-y-8">
             <div className="bg-white rounded-2xl p-8 shadow-md border border-slate-200 hover:shadow-lg transition-shadow duration-200">
               <div className="flex items-center gap-3 mb-6">
-                <div className="p-3 bg-orange-50 rounded-lg border border-orange-200">
-                  <Brain size={20} weight="regular" className="text-orange-500" />
+                <div className="p-3 bg-status-caution-tint rounded-lg border border-status-caution/25">
+                  <Brain size={20} weight="regular" className="text-status-caution" />
                 </div>
                 <h3 className="text-xl font-semibold text-slate-900">AI Matching Engine</h3>
               </div>
@@ -128,12 +128,12 @@ export default function AIMatching() {
 
                 <div className="flex items-center gap-4">
                   <div className="w-10 h-10 bg-slate-50 rounded-lg flex items-center justify-center border border-slate-200">
-                    <Crosshair size={20} weight="regular" className="text-green-600" />
+                    <Crosshair size={20} weight="regular" className="text-status-positive" />
                   </div>
                   <div className="flex-1">
                     <div className="text-sm font-medium text-slate-900">Cultural Fit</div>
                     <div className="w-full h-2 bg-slate-100 rounded-full mt-1">
-                      <div className="w-3/4 h-2 bg-green-500 rounded-full"></div>
+                      <div className="w-3/4 h-2 bg-status-positive rounded-full"></div>
                     </div>
                   </div>
                   <span className="text-sm text-slate-500">78%</span>
@@ -153,12 +153,12 @@ export default function AIMatching() {
                 </div>
               </div>
 
-              <div className="mt-8 p-4 bg-green-50 rounded-lg border border-green-200">
+              <div className="mt-8 p-4 bg-status-positive-tint rounded-lg border border-status-positive/25">
                 <div className="flex items-center gap-2">
-                  <Medal size={20} weight="regular" className="text-green-600" />
-                  <span className="font-semibold text-green-800">Overall Match Confidence</span>
+                  <Medal size={20} weight="regular" className="text-status-positive" />
+                  <span className="font-semibold text-status-positive">Overall Match Confidence</span>
                 </div>
-                <div className="text-2xl font-bold text-green-700 mt-1">94%</div>
+                <div className="text-2xl font-bold text-status-positive mt-1">94%</div>
               </div>
             </div>
 
@@ -196,7 +196,7 @@ export default function AIMatching() {
 
               {matchResults.length > 0 && (
                 <div className="space-y-4">
-                  <div className="flex items-center gap-2 text-green-600">
+                  <div className="flex items-center gap-2 text-status-positive">
                     <Medal size={20} weight="regular" />
                     <span className="font-semibold">Matching Complete!</span>
                   </div>
@@ -291,7 +291,7 @@ export default function AIMatching() {
                     <span>Results in under 30 seconds</span>
                   </div>
                   <div className="flex items-center justify-center gap-2">
-                    <Medal size={16} weight="regular" className="text-green-600" />
+                    <Medal size={16} weight="regular" className="text-status-positive" />
                     <span>95% accuracy rate</span>
                   </div>
                 </div>

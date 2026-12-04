@@ -30,13 +30,15 @@ export default function ModernTalentCard({
     return labels[level] || level;
   };
 
-  const getAvailabilityColor = (status: string) => {
-    const colors: any = {
-      available: "from-green-400 to-emerald-500",
-      open_to_offers: "from-blue-400 to-cyan-400",
-      not_looking: "from-gray-400 to-gray-500",
+  // Availability is a state, so it takes a tone from the shared scale and
+  // renders as a flat chip — same component the applications list uses.
+  const getAvailabilityTone = (status: string) => {
+    const tones: Record<string, string> = {
+      available: "status-positive",
+      open_to_offers: "status-info",
+      not_looking: "status-neutral",
     };
-    return colors[status] || "from-gray-400 to-gray-500";
+    return tones[status] || "status-neutral";
   };
 
   const getAvailabilityLabel = (status: string) => {
@@ -53,16 +55,18 @@ export default function ModernTalentCard({
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        whileHover={{ y: -4, scale: 1.01 }}
+        whileHover={{ y: -2 }}
         transition={{ duration: 0.2 }}
-        className="group relative bg-white rounded-2xl shadow-lg border-2 border-gray-100 overflow-hidden hover:shadow-2xl hover:border-primary-light transition-all duration-300"
+        className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white elev-1 transition-[box-shadow,border-color] duration-300 hover:border-slate-300 hover:elev-2"
       >
         {/* Decorative background */}
         <div className="absolute inset-0 bg-blue-50/30 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
 
         {/* Availability Badge */}
-        <div className={`absolute top-4 right-4 px-3 py-1 bg-gradient-to-r ${getAvailabilityColor(talent.availability_status)} text-white text-xs font-bold rounded-full shadow-md z-10`}>
-          {getAvailabilityLabel(talent.availability_status)}
+        <div className={`${getAvailabilityTone(talent.availability_status)} absolute right-4 top-4 z-10`}>
+          <span className="chip chip-dot bg-white/95 backdrop-blur-sm">
+            {getAvailabilityLabel(talent.availability_status)}
+          </span>
         </div>
 
         <div className="p-6 relative z-10">
@@ -110,7 +114,7 @@ export default function ModernTalentCard({
           <div className="grid grid-cols-2 gap-3 mb-4">
             {talent.location && (
               <div className="flex items-center gap-2 text-sm text-gray-700">
-                <div className="p-2 bg-gradient-to-br from-blue-50 to-blue-100 rounded-lg">
+                <div className="p-2 bg-primary/10 rounded-lg">
                   <MapPin className="h-4 w-4 text-primary" />
                 </div>
                 <span className="font-medium truncate">{talent.location}</span>
@@ -118,8 +122,8 @@ export default function ModernTalentCard({
             )}
             {talent.remote_preference !== undefined && (
               <div className="flex items-center gap-2 text-sm text-gray-700">
-                <div className="p-2 bg-orange-50 rounded-lg">
-                  <Globe className="h-4 w-4 text-secondary" />
+                <div className="p-2 bg-status-caution-tint rounded-lg">
+                  <Globe className="h-4 w-4 text-slate-400" />
                 </div>
                 <span className="font-medium">
                   {talent.remote_preference ? "Remote OK" : "On-site"}
@@ -128,10 +132,10 @@ export default function ModernTalentCard({
             )}
             {(talent.salary_expectation_min || talent.salary_expectation_max) && (
               <div className="flex items-center gap-2 text-sm col-span-2">
-                <div className="p-2 bg-gradient-to-br from-green-50 to-emerald-100 rounded-lg">
-                  <DollarSign className="h-4 w-4 text-green-600" />
+                <div className="p-2 bg-status-positive-tint rounded-lg">
+                  <DollarSign className="h-4 w-4 text-status-positive" />
                 </div>
-                <span className="font-bold text-green-700">
+                <span className="font-bold text-status-positive">
                   ${talent.salary_expectation_min?.toLocaleString()} - $
                   {talent.salary_expectation_max?.toLocaleString()}
                 </span>

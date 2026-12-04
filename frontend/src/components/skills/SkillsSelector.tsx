@@ -1,6 +1,6 @@
-import { useState, useEffect } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { CaretDown, MagnifyingGlass, Plus, Star, X } from "@phosphor-icons/react";
 import { db } from "../../lib/supabase/index";
-import { Search, Plus, Sparkles, Star } from "lucide-react";
 
 interface TalentSkill {
   skill_id: string;
@@ -16,284 +16,245 @@ interface SkillsSelectorProps {
   maxSkills?: number;
 }
 
-const PROFICIENCY_LEVELS = [
-  { value: 1, label: "Beginner", description: "Just starting out", color: "text-amber-600" },
-  { value: 2, label: "Intermediate", description: "Some experience", color: "text-emerald-600" },
-  { value: 3, label: "Advanced", description: "Proficient", color: "text-blue-600" },
-  { value: 4, label: "Expert", description: "Highly skilled", color: "text-violet-600" },
-  { value: 5, label: "Master", description: "Industry expert", color: "text-indigo-600" },
+const LEVELS = [
+  { value: 1, label: "Beginner" },
+  { value: 2, label: "Intermediate" },
+  { value: 3, label: "Advanced" },
+  { value: 4, label: "Expert" },
+  { value: 5, label: "Master" },
 ];
 
-export default function SkillsSelector({
-  selectedSkills,
-  onChange,
-  maxSkills = 15,
-}: SkillsSelectorProps) {
-  const [availableSkills, setAvailableSkills] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState("");
-  const [customSkill, setCustomSkill] = useState("");
+const QUICK_PICKS = 10;
 
-  const isSkillSelected = (skillName: string) => {
-    return selectedSkills.some((s) => s.skill_name === skillName);
-  };
-
-  const getProficiencyInfo = (level: number) => {
-    return PROFICIENCY_LEVELS.find((p) => p.value === level) || PROFICIENCY_LEVELS[2];
-  };
+/**
+ * Add skills by typing: pick a suggestion or press Enter to add what you typed.
+ * Each skill is one row: star = primary skill, level, years, remove.
+ */
+export default function SkillsSelector({ selectedSkills, onChange, maxSkills = 15 }: SkillsSelectorProps) {
+  const [available, setAvailable] = useState<{ id: string; name: string }[]>([]);
+  const [query, setQuery] = useState("");
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
+  const boxRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    loadSkills();
+    db.getSkills()
+      .then(({ data, error }: any) => {
+        if (!error && data) setAvailable(data);
+      })
+      .catch(() => {});
   }, []);
 
-  const loadSkills = async () => {
-    try {
-      const { data, error } = await db.getSkills();
-      if (!error && data) {
-        setAvailableSkills(data);
-      }
-    } catch (err) {
-      console.error("Failed to load skills:", err);
-    } finally {
-      setLoading(false);
-    }
-  };
+  useEffect(() => {
+    const onDown = (e: MouseEvent) => {
+      if (boxRef.current && !boxRef.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("mousedown", onDown);
+    return () => document.removeEventListener("mousedown", onDown);
+  }, []);
 
-  const handleAddSkill = (skillName: string, skillId?: string) => {
-    if (!isSkillSelected(skillName) && selectedSkills.length < maxSkills) {
-      onChange([
-        ...selectedSkills,
-        {
-          skill_id: skillId || skillName,
-          skill_name: skillName,
-          proficiency_level: 3,
-          years_of_experience: 0,
-          is_primary: false,
-        },
-      ]);
-    }
-  };
+  const taken = useMemo(() => new Set(selectedSkills.map((s) => s.skill_name.toLowerCase())), [selectedSkills]);
+  const full = selectedSkills.length >= maxSkills;
+  const q = query.trim().toLowerCase();
 
-  const handleRemoveSkill = (skillName: string) => {
-    onChange(selectedSkills.filter((s) => s.skill_name !== skillName));
-  };
-
-  const handleUpdateSkill = (skillName: string, updates: Partial<TalentSkill>) => {
-    console.log("🔄 Updating skill:", skillName, updates);
-    const updatedSkills = selectedSkills.map((s) =>
-      s.skill_name === skillName ? { ...s, ...updates } : s
-    );
-    console.log("🔄 Updated skills:", updatedSkills);
-    onChange(updatedSkills);
-  };
-
-  const handleAddCustomSkill = () => {
-    const trimmed = customSkill.trim();
-    if (trimmed && !isSkillSelected(trimmed) && selectedSkills.length < maxSkills) {
-      handleAddSkill(trimmed);
-      setCustomSkill("");
-    }
-  };
-
-  const filteredSkills = availableSkills.filter((skill) =>
-    skill.name.toLowerCase().includes(searchTerm.toLowerCase())
+  const suggestions = useMemo(
+    () => available.filter((s) => !taken.has(s.name.toLowerCase()) && s.name.toLowerCase().includes(q)).slice(0, 8),
+    [available, taken, q]
   );
+  const canAddCustom = q.length > 0 && !available.some((s) => s.name.toLowerCase() === q) && !taken.has(q);
+  const options = [
+    ...suggestions.map((s) => ({ name: s.name, id: s.id as string | undefined })),
+    ...(canAddCustom ? [{ name: query.trim(), id: undefined }] : []),
+  ];
+  const quickPicks = available.filter((s) => !taken.has(s.name.toLowerCase())).slice(0, QUICK_PICKS);
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center p-6">
-        <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary"></div>
-        <span className="ml-2 text-sm text-gray-500">Loading skills...</span>
-      </div>
-    );
-  }
+  const add = (name: string, id?: string) => {
+    if (full || taken.has(name.toLowerCase())) return;
+    onChange([
+      ...selectedSkills,
+      { skill_id: id || name, skill_name: name, proficiency_level: 3, years_of_experience: 0, is_primary: false },
+    ]);
+    setQuery("");
+    setActive(0);
+  };
+  const update = (name: string, patch: Partial<TalentSkill>) =>
+    onChange(selectedSkills.map((s) => (s.skill_name === name ? { ...s, ...patch } : s)));
+  const remove = (name: string) => onChange(selectedSkills.filter((s) => s.skill_name !== name));
+
+  const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setOpen(true);
+      setActive((i) => Math.min(i + 1, options.length - 1));
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setActive((i) => Math.max(i - 1, 0));
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      const opt = options[active] ?? options[0];
+      if (opt) add(opt.name, opt.id);
+    } else if (e.key === "Escape") {
+      setOpen(false);
+    }
+  };
 
   return (
     <div className="space-y-4">
-      {/* Search Bar - Compact */}
-      <div className="relative">
-        <label className="block text-sm font-semibold text-gray-700 mb-2 flex items-center gap-1.5">
-          <Search className="h-4 w-4 text-primary" />
-          <span>Search & Select Skills</span>
-        </label>
-        <div className="relative">
-          <input
-            type="text"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Search skills..."
-            className="w-full px-3 py-2.5 pl-9 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all text-sm bg-white"
-          />
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-        </div>
-      </div>
-
-      {/* Available Skills - Compact Grid */}
-      <div className="bg-gradient-to-br from-slate-50 to-gray-50 rounded-xl p-4 border border-gray-100">
-        <p className="text-xs font-semibold text-gray-600 mb-2.5 flex items-center gap-1.5 uppercase tracking-wide">
-          <Sparkles className="h-3.5 w-3.5 text-primary" />
-          <span>Available Skills</span>
-        </p>
-        <div className="flex flex-wrap gap-1.5 max-h-48 overflow-y-auto">
-          {filteredSkills.length > 0 ? (
-            filteredSkills.map((skill) => (
-              <button
-                key={skill.id}
-                type="button"
-                onClick={() => handleAddSkill(skill.name, skill.id)}
-                disabled={isSkillSelected(skill.name)}
-                className={`px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all duration-200 ${isSkillSelected(skill.name)
-                  ? "bg-gray-100 text-gray-400 cursor-not-allowed"
-                  : "bg-white text-gray-700 border border-gray-200 hover:border-primary hover:bg-primary/5 hover:text-primary hover:shadow-sm hover:-translate-y-0.5"
-                  }`}
-              >
-                {skill.name}
-              </button>
-            ))
-          ) : (
-            <p className="text-xs text-gray-400 italic py-2">
-              No skills found. Add a custom skill below.
-            </p>
-          )}
-        </div>
-      </div>
-
-      {/* Add Custom Skill - Compact */}
-      <div className="bg-gradient-to-br from-blue-50/80 to-indigo-50/50 rounded-xl p-3 border border-blue-100/80">
-        <label className="block text-xs font-semibold text-gray-700 mb-2 flex items-center gap-1.5">
-          <Plus className="h-3.5 w-3.5 text-primary" />
-          <span>Add Custom Skill</span>
-        </label>
-        <div className="flex gap-2">
-          <input
-            type="text"
-            value={customSkill}
-            onChange={(e) => setCustomSkill(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.preventDefault();
-                handleAddCustomSkill();
-              }
-            }}
-            placeholder="Enter skill name..."
-            className="flex-1 px-3 py-2 border border-blue-200/80 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-sm bg-white/80 backdrop-blur-sm"
-          />
-          <button
-            type="button"
-            onClick={handleAddCustomSkill}
-            disabled={!customSkill.trim()}
-            className="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-hover disabled:opacity-40 disabled:cursor-not-allowed text-sm font-semibold transition-all hover:shadow-md hover:-translate-y-0.5"
+      <div ref={boxRef} className="relative">
+        <MagnifyingGlass size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none" />
+        <input
+          type="text"
+          value={query}
+          disabled={full}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setOpen(true);
+            setActive(0);
+          }}
+          onFocus={() => setOpen(true)}
+          onKeyDown={onKeyDown}
+          placeholder={full ? `You've reached ${maxSkills} skills` : "Type a skill, e.g. React, Python, Figma"}
+          role="combobox"
+          aria-expanded={open && options.length > 0}
+          aria-controls="talent-skill-options"
+          className="w-full h-10 rounded-lg border border-slate-300 bg-white pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-500 hover:border-slate-400 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 disabled:bg-slate-50"
+        />
+        {open && q && options.length > 0 && (
+          <ul
+            id="talent-skill-options"
+            role="listbox"
+            className="absolute z-30 mt-1 w-full rounded-lg border border-slate-300 bg-white shadow-lg py-1 max-h-64 overflow-auto"
           >
-            Add
-          </button>
-        </div>
+            {options.map((opt, i) => (
+              <li key={`${opt.id ?? "custom"}-${opt.name}`} role="option" aria-selected={i === active}>
+                <button
+                  type="button"
+                  onMouseEnter={() => setActive(i)}
+                  onClick={() => add(opt.name, opt.id)}
+                  className={`w-full flex items-center gap-2 px-3 py-2 text-left text-sm ${
+                    i === active ? "bg-blue-50 text-primary" : "text-slate-800"
+                  }`}
+                >
+                  <Plus size={14} weight="bold" className="flex-shrink-0" />
+                  {opt.id ? opt.name : <span>Add "{opt.name}"</span>}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
 
-      {/* Selected Skills - Cute & Pro Design */}
-      <div className="relative bg-white rounded-xl p-4 border border-slate-200 shadow-sm overflow-hidden">
-        {/* Subtle decorative elements */}
-        <div className="absolute top-0 right-0 w-20 h-20 bg-gradient-to-bl from-blue-50 to-transparent rounded-bl-full opacity-60"></div>
-        <div className="absolute bottom-0 left-0 w-16 h-16 bg-gradient-to-tr from-emerald-50 to-transparent rounded-tr-full opacity-50"></div>
-
-        <div className="relative z-10">
-          {/* Header */}
-          <div className="flex items-center justify-between mb-3">
-            <div className="flex items-center gap-2">
-              <div className="w-7 h-7 bg-gradient-to-br from-emerald-400 to-emerald-500 rounded-lg flex items-center justify-center shadow-sm">
-                <svg className="h-4 w-4 text-white" fill="currentColor" viewBox="0 0 20 20">
-                  <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                </svg>
-              </div>
-              <div>
-                <h3 className="text-sm font-bold text-gray-800">Your Skills</h3>
-                <p className="text-[10px] text-gray-500">Click stars to set level</p>
-              </div>
-            </div>
-            <span className={`px-2.5 py-1 rounded-full text-xs font-bold transition-all ${selectedSkills.length >= maxSkills
-              ? "bg-gradient-to-r from-rose-500 to-pink-500 text-white"
-              : "bg-gradient-to-r from-emerald-400 to-emerald-500 text-white shadow-sm"
-              }`}>
-              {selectedSkills.length}/{maxSkills}
-            </span>
+      {!full && quickPicks.length > 0 && (
+        <div>
+          <p className="text-sm text-slate-600 mb-2">Popular skills</p>
+          <div className="flex flex-wrap gap-2">
+            {quickPicks.map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => add(s.name, s.id)}
+                className="inline-flex items-center gap-1 h-8 px-3 rounded-full border border-slate-300 bg-white text-sm text-slate-700 hover:border-primary hover:text-primary hover:bg-blue-50 transition-colors"
+              >
+                <Plus size={12} weight="bold" />
+                {s.name}
+              </button>
+            ))}
           </div>
-
-          {selectedSkills.length > 0 ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {selectedSkills.map((skill) => {
-                const profInfo = getProficiencyInfo(skill.proficiency_level);
-
-                return (
-                  <div
-                    key={skill.skill_name}
-                    className={`rounded-xl p-2.5 border transition-all duration-200 hover:shadow-sm group ${skill.is_primary
-                      ? "bg-gradient-to-br from-blue-50 to-indigo-50/50 border-blue-200"
-                      : "bg-white border-gray-100 hover:border-gray-200"
-                      }`}
-                  >
-                    {/* Skill Header */}
-                    <div className="flex items-center justify-between mb-1.5">
-                      <h4 className="text-sm font-semibold text-gray-800 truncate flex-1 pr-2">
-                        {skill.skill_name}
-                      </h4>
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveSkill(skill.skill_name)}
-                        className="text-gray-400 hover:text-rose-500 hover:bg-rose-50 p-1 rounded-md transition-colors opacity-0 group-hover:opacity-100"
-                        title="Remove skill"
-                      >
-                        <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                        </svg>
-                      </button>
-                    </div>
-
-                    {/* Star Rating - Compact */}
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-0.5">
-                        {[1, 2, 3, 4, 5].map((star) => (
-                          <button
-                            key={star}
-                            type="button"
-                            onClick={() => handleUpdateSkill(skill.skill_name, { proficiency_level: star })}
-                            className="p-0.5 transition-transform hover:scale-110"
-                          >
-                            <svg
-                              className={`w-4 h-4 transition-all ${star <= skill.proficiency_level
-                                ? "text-amber-400 fill-amber-400 drop-shadow-sm"
-                                : "text-gray-300 hover:text-gray-400"
-                                }`}
-                              fill={star <= skill.proficiency_level ? "currentColor" : "none"}
-                              stroke="currentColor"
-                              viewBox="0 0 24 24"
-                            >
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" />
-                            </svg>
-                          </button>
-                        ))}
-                      </div>
-                      <span className={`text-[10px] font-semibold ${profInfo.color}`}>
-                        {profInfo.label}
-                      </span>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="text-center py-8">
-              <div className="relative inline-block mb-3">
-                <div className="absolute inset-0 bg-primary/20 rounded-full blur-lg animate-pulse"></div>
-                <div className="relative w-14 h-14 bg-gradient-to-br from-blue-50 to-blue-100 rounded-full flex items-center justify-center border border-blue-200/50">
-                  <Star className="h-6 w-6 text-primary" />
-                </div>
-              </div>
-              <h4 className="text-sm font-semibold text-gray-700 mb-1">No Skills Yet</h4>
-              <p className="text-xs text-gray-500">Select from above to add skills ✨</p>
-            </div>
-          )}
         </div>
-      </div>
+      )}
+
+      {selectedSkills.length > 0 ? (
+        <div className="rounded-lg border border-slate-300 bg-white divide-y divide-slate-200">
+          <div className="hidden sm:grid grid-cols-[minmax(0,1fr)_8.5rem_5.5rem_2rem] gap-3 px-4 py-2 bg-slate-50 rounded-t-lg text-sm text-slate-600">
+            <span>
+              {selectedSkills.length} of {maxSkills} skills &middot; <Star size={12} weight="fill" className="inline text-primary -mt-0.5" /> = main skill
+            </span>
+            <span>Level</span>
+            <span>Years</span>
+            <span />
+          </div>
+          {selectedSkills.map((skill) => (
+            <div
+              key={skill.skill_name}
+              className="grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,1fr)_8.5rem_5.5rem_2rem] items-center gap-x-3 gap-y-2 px-4 py-2.5"
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <button
+                  type="button"
+                  onClick={() => update(skill.skill_name, { is_primary: !skill.is_primary })}
+                  aria-pressed={skill.is_primary}
+                  aria-label={skill.is_primary ? `Unmark ${skill.skill_name} as main skill` : `Mark ${skill.skill_name} as main skill`}
+                  title={skill.is_primary ? "Main skill" : "Mark as main skill"}
+                  className="w-7 h-7 flex items-center justify-center rounded-md hover:bg-slate-100 flex-shrink-0"
+                >
+                  <Star
+                    size={16}
+                    weight={skill.is_primary ? "fill" : "regular"}
+                    className={skill.is_primary ? "text-primary" : "text-slate-400"}
+                  />
+                </button>
+                <span className="text-sm font-medium text-slate-900 truncate">{skill.skill_name}</span>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => remove(skill.skill_name)}
+                aria-label={`Remove ${skill.skill_name}`}
+                className="sm:hidden w-8 h-8 flex items-center justify-center rounded-lg text-red-500 hover:bg-red-50 justify-self-end"
+              >
+                <X size={16} weight="bold" />
+              </button>
+
+              <div className="relative">
+                <select
+                  aria-label={`Level for ${skill.skill_name}`}
+                  value={skill.proficiency_level}
+                  onChange={(e) => update(skill.skill_name, { proficiency_level: Number(e.target.value) })}
+                  className="w-full h-8 appearance-none rounded-lg border border-slate-300 bg-white pl-3 pr-8 text-sm text-slate-800 hover:border-slate-400 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 cursor-pointer"
+                >
+                  {LEVELS.map((l) => (
+                    <option key={l.value} value={l.value}>
+                      {l.label}
+                    </option>
+                  ))}
+                </select>
+                <CaretDown size={12} weight="bold" className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none" />
+              </div>
+
+              <div className="relative">
+                <input
+                  type="number"
+                  min={0}
+                  max={50}
+                  inputMode="numeric"
+                  aria-label={`Years of ${skill.skill_name}`}
+                  value={skill.years_of_experience || ""}
+                  placeholder="0"
+                  onChange={(e) =>
+                    update(skill.skill_name, { years_of_experience: Math.max(0, Math.min(50, Number(e.target.value) || 0)) })
+                  }
+                  className="w-full h-8 rounded-lg border border-slate-300 bg-white pl-3 pr-8 text-sm text-slate-800 tabular-nums hover:border-slate-400 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15"
+                />
+                <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-slate-500 pointer-events-none">yrs</span>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => remove(skill.skill_name)}
+                aria-label={`Remove ${skill.skill_name}`}
+                title="Remove"
+                className="hidden sm:flex w-8 h-8 items-center justify-center rounded-lg text-red-500 hover:text-red-600 hover:bg-red-50"
+              >
+                <X size={16} weight="bold" />
+              </button>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <p className="text-sm text-slate-500 rounded-lg border border-dashed border-slate-300 bg-white px-4 py-6 text-center">
+          No skills yet. Type above or pick a popular one.
+        </p>
+      )}
     </div>
   );
 }
-

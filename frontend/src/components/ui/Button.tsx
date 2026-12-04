@@ -44,8 +44,8 @@ export default function Button({
         secondary: 'bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200',
         outline: 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 hover:border-slate-300',
         ghost: 'bg-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900',
-        danger: 'bg-red-600 text-white hover:bg-red-700',
-        success: 'bg-green-600 text-white hover:bg-green-700',
+        danger: 'bg-status-critical text-white hover:brightness-95',
+        success: 'bg-status-positive text-white hover:brightness-95',
     };
 
     const sizeClasses = {
@@ -105,8 +105,8 @@ export function IconButton({
         secondary: 'bg-slate-100 text-slate-700 hover:bg-slate-200',
         outline: 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 hover:text-primary',
         ghost: 'bg-transparent text-slate-500 hover:bg-slate-100 hover:text-slate-900',
-        danger: 'bg-red-600 text-white hover:bg-red-700',
-        success: 'bg-green-600 text-white hover:bg-green-700',
+        danger: 'bg-status-critical text-white hover:brightness-95',
+        success: 'bg-status-positive text-white hover:brightness-95',
     };
 
     const sizeClasses = {

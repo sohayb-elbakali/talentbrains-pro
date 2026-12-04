@@ -127,11 +127,11 @@ export default function TalentProfiles() {
   const getAvailabilityColor = (status: string) => {
     switch (status) {
       case 'available':
-        return 'text-green-700 bg-green-100';
+        return 'text-status-positive bg-status-positive-tint';
       case 'busy':
-        return 'text-orange-700 bg-orange-100';
+        return 'text-status-caution bg-status-caution-tint';
       case 'unavailable':
-        return 'text-red-700 bg-red-100';
+        return 'text-status-critical bg-status-critical-tint';
       default:
         return 'text-slate-600 bg-slate-100';
     }
@@ -193,8 +193,8 @@ export default function TalentProfiles() {
 
           {/* Error State */}
           {error && (
-            <div className="text-center py-12 bg-white rounded-2xl border border-red-200">
-              <p className="text-red-600 font-semibold">Error: {error}</p>
+            <div className="text-center py-12 bg-white rounded-2xl border border-status-critical/25">
+              <p className="text-status-critical font-semibold">Error: {error}</p>
               <Button
                 variant="danger"
                 onClick={() => fetchTalents(true)}
@@ -242,14 +242,14 @@ export default function TalentProfiles() {
                                   target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(talent.profile.full_name)}&background=0a66c2&color=fff&size=128&bold=true`;
                                 }}
                               />
-                              <div className="absolute -bottom-1 -right-1 w-4 h-4 bg-green-500 border-2 border-white rounded-full"></div>
+                              <div className="absolute -bottom-1 -right-1 w-4 h-4 bg-status-positive border-2 border-white rounded-full"></div>
                             </div>
                             <div>
                               <h3 className="font-semibold text-slate-900">{talent.profile.full_name}</h3>
                               <p className="text-sm text-slate-600">{talent.title}</p>
                             </div>
                           </div>
-                          <button className="p-2 text-slate-400 hover:text-red-500 transition-colors">
+                          <button className="p-2 text-slate-400 hover:text-status-critical transition-colors">
                             <Heart size={20} weight="regular" />
                           </button>
                         </div>

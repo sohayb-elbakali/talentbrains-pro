@@ -10,7 +10,7 @@ import Button from '../ui/Button';
 
 // Required field label component
 const RequiredLabel = ({ children }: { children: React.ReactNode }) => (
-  <span>{children} <span className="text-red-500">*</span></span>
+  <span>{children} <span className="text-status-critical">*</span></span>
 );
 
 export default function ProfileCompletion() {
@@ -54,7 +54,7 @@ export default function ProfileCompletion() {
           location: formData.location.trim(),
           title: formData.title.trim()
         }
-      });
+      }, { silent: true });
 
       if (result?.success) {
         notify.showSuccess('Profile completed successfully!');
@@ -76,7 +76,7 @@ export default function ProfileCompletion() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-blue-50 flex items-center justify-center p-4 py-8">
+    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4 py-8">
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -86,7 +86,7 @@ export default function ProfileCompletion() {
         {/* Header with TalentBrains Logo */}
         <div className="text-center mb-8">
           <motion.div
-            className="w-16 h-16 bg-blue-600 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg shadow-blue-200"
+            className="w-16 h-16 bg-blue-600 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg"
             animate={{
               scale: [1, 1.05, 1],
               opacity: [1, 0.9, 1]

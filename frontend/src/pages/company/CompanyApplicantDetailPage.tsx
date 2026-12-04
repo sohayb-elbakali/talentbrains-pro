@@ -191,7 +191,7 @@ const CompanyApplicantDetailPage = () => {
     switch (status) {
       case "pending":
         return (
-          <span className={`${baseClasses} bg-yellow-100 text-yellow-800`}>
+          <span className={`${baseClasses} bg-status-caution-tint text-status-caution`}>
             <Clock size={16} className="mr-1" />
             Pending
           </span>
@@ -205,28 +205,28 @@ const CompanyApplicantDetailPage = () => {
         );
       case "interview":
         return (
-          <span className={`${baseClasses} bg-purple-100 text-purple-800`}>
+          <span className={`${baseClasses} bg-primary/10 text-primary`}>
             <Calendar size={16} className="mr-1" />
             Interview
           </span>
         );
       case "offer":
         return (
-          <span className={`${baseClasses} bg-green-100 text-green-800`}>
+          <span className={`${baseClasses} bg-status-positive-tint text-status-positive`}>
             <CheckCircle size={16} className="mr-1" />
             Offer
           </span>
         );
       case "accepted":
         return (
-          <span className={`${baseClasses} bg-green-100 text-green-800`}>
+          <span className={`${baseClasses} bg-status-positive-tint text-status-positive`}>
             <CheckCircle size={16} className="mr-1" />
             Accepted
           </span>
         );
       case "rejected":
         return (
-          <span className={`${baseClasses} bg-red-100 text-red-800`}>
+          <span className={`${baseClasses} bg-status-critical-tint text-status-critical`}>
             <XCircle size={16} className="mr-1" />
             Rejected
           </span>
@@ -256,9 +256,9 @@ const CompanyApplicantDetailPage = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-purple-50 via-white to-blue-50 flex items-center justify-center">
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
         <div className="text-center">
-          <div className="w-16 h-16 border-4 border-purple-200 border-t-purple-600 rounded-full animate-spin mx-auto mb-4"></div>
+          <div className="w-16 h-16 border-4 border-primary/20 border-t-primary rounded-full animate-spin mx-auto mb-4"></div>
           <p className="text-lg font-medium text-gray-700">Loading application...</p>
         </div>
       </div>
@@ -268,13 +268,13 @@ const CompanyApplicantDetailPage = () => {
   if (error || !application) {
     return (
       <div className="p-6 max-w-7xl mx-auto">
-        <div className="bg-red-50 border border-red-200 rounded-lg p-6 text-center">
-          <XCircle className="h-12 w-12 text-red-400 mx-auto mb-4" />
-          <h3 className="text-lg font-medium text-red-800 mb-2">Error Loading Application</h3>
-          <p className="text-red-600 mb-4">{error || 'Application not found'}</p>
+        <div className="bg-status-critical-tint border border-status-critical/25 rounded-lg p-6 text-center">
+          <XCircle className="h-12 w-12 text-status-critical mx-auto mb-4" />
+          <h3 className="text-lg font-medium text-status-critical mb-2">Error Loading Application</h3>
+          <p className="text-status-critical mb-4">{error || 'Application not found'}</p>
           <Link
             to="/company/applicants"
-            className="inline-flex items-center px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700"
+            className="inline-flex items-center px-4 py-2 bg-status-critical text-white rounded-md hover:brightness-95"
           >
             <ArrowLeft className="mr-2 h-4 w-4" />
             Back to Applicants
@@ -372,7 +372,7 @@ const CompanyApplicantDetailPage = () => {
                       href={application.talents.portfolio_url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center px-3 py-1 bg-purple-100 text-purple-700 rounded-full text-sm hover:bg-purple-200"
+                      className="inline-flex items-center px-3 py-1 bg-primary/10 text-primary rounded-full text-sm hover:bg-primary/15"
                     >
                       <FileText className="h-3 w-3 mr-1" />
                       Portfolio
@@ -467,7 +467,7 @@ const CompanyApplicantDetailPage = () => {
               </div>
               {application.reviewed_at && (
                 <div className="flex items-center space-x-3">
-                  <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                  <div className="w-2 h-2 bg-status-positive rounded-full"></div>
                   <div>
                     <p className="text-sm font-medium text-gray-900">Reviewed</p>
                     <p className="text-xs text-gray-500">{new Date(application.reviewed_at).toLocaleDateString()}</p>
@@ -476,7 +476,7 @@ const CompanyApplicantDetailPage = () => {
               )}
               {application.interview_scheduled_at && (
                 <div className="flex items-center space-x-3">
-                  <div className="w-2 h-2 bg-purple-500 rounded-full"></div>
+                  <div className="w-2 h-2 bg-primary rounded-full"></div>
                   <div>
                     <p className="text-sm font-medium text-gray-900">Interview Scheduled</p>
                     <p className="text-xs text-gray-500">{new Date(application.interview_scheduled_at).toLocaleDateString()}</p>
@@ -487,14 +487,14 @@ const CompanyApplicantDetailPage = () => {
           </div>
 
           {/* Status Actions */}
-          <div className="bg-gradient-to-br from-white to-purple-50 rounded-2xl shadow-xl border-2 border-purple-100 p-6 hover:shadow-2xl transition-shadow duration-300">
+          <div className="bg-white rounded-2xl shadow-xl border-2 border-primary/10 p-6 hover:shadow-2xl transition-shadow duration-300">
             <div className="flex items-center justify-between mb-6">
-              <h3 className="text-lg font-bold bg-gradient-to-r from-purple-600 to-blue-600 bg-clip-text text-transparent">
+              <h3 className="display text-[15px] font-semibold text-slate-900">
                 Update Application Status
               </h3>
               {updating && (
-                <div className="flex items-center space-x-2 text-purple-600">
-                  <div className="w-4 h-4 border-2 border-purple-600 border-t-transparent rounded-full animate-spin"></div>
+                <div className="flex items-center space-x-2 text-primary">
+                  <div className="w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin"></div>
                   <span className="text-sm font-medium">Updating...</span>
                 </div>
               )}
@@ -503,7 +503,7 @@ const CompanyApplicantDetailPage = () => {
               <button
                 onClick={() => handleStatusUpdate('interview')}
                 disabled={updating || application.status === 'interview'}
-                className="group w-full px-5 py-3.5 bg-gradient-to-r from-purple-600 to-purple-700 text-white rounded-xl font-semibold shadow-lg hover:shadow-xl hover:from-purple-700 hover:to-purple-800 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:shadow-lg transform hover:scale-105 transition-all duration-200 flex items-center justify-center space-x-2"
+                className="group w-full px-5 py-3.5 bg-primary text-white rounded-xl font-semibold shadow-lg hover:shadow-xl hover:bg-primary-hover disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:shadow-lg transform hover:scale-105 transition-all duration-200 flex items-center justify-center space-x-2"
               >
                 <Calendar className="h-5 w-5" />
                 <span>Schedule Interview</span>
@@ -511,7 +511,7 @@ const CompanyApplicantDetailPage = () => {
               <button
                 onClick={() => handleStatusUpdate('offer')}
                 disabled={updating || application.status === 'offer'}
-                className="group w-full px-5 py-3.5 bg-gradient-to-r from-green-600 to-emerald-700 text-white rounded-xl font-semibold shadow-lg hover:shadow-xl hover:from-green-700 hover:to-emerald-800 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:shadow-lg transform hover:scale-105 transition-all duration-200 flex items-center justify-center space-x-2"
+                className="group w-full px-5 py-3.5 bg-status-positive text-white rounded-xl font-semibold shadow-lg hover:shadow-xl hover:brightness-95 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:shadow-lg transform hover:scale-105 transition-all duration-200 flex items-center justify-center space-x-2"
               >
                 <CheckCircle className="h-5 w-5" />
                 <span>Make Offer</span>
@@ -519,7 +519,7 @@ const CompanyApplicantDetailPage = () => {
               <button
                 onClick={() => handleStatusUpdate('rejected')}
                 disabled={updating || application.status === 'rejected'}
-                className="group w-full px-5 py-3.5 bg-gradient-to-r from-red-600 to-red-700 text-white rounded-xl font-semibold shadow-lg hover:shadow-xl hover:from-red-700 hover:to-red-800 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:shadow-lg transform hover:scale-105 transition-all duration-200 flex items-center justify-center space-x-2"
+                className="group w-full px-5 py-3.5 bg-status-critical text-white rounded-xl font-semibold shadow-lg hover:shadow-xl hover:brightness-95 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:shadow-lg transform hover:scale-105 transition-all duration-200 flex items-center justify-center space-x-2"
               >
                 <XCircle className="h-5 w-5" />
                 <span>Reject Application</span>
@@ -527,7 +527,7 @@ const CompanyApplicantDetailPage = () => {
             </div>
 
             {/* Status Description */}
-            <div className="mt-4 p-4 bg-white/50 backdrop-blur-sm rounded-xl border border-purple-200">
+            <div className="mt-4 p-4 bg-white/50 backdrop-blur-sm rounded-xl border border-primary/20">
               <p className="text-sm text-gray-600">
                 <span className="font-semibold text-gray-900">Current Status:</span>{' '}
                 {application.status.charAt(0).toUpperCase() + application.status.slice(1)}
@@ -568,8 +568,8 @@ const CompanyApplicantDetailPage = () => {
                 <button
                   key={star}
                   onClick={() => setRating(star)}
-                  className={`p-1 ${rating && star <= rating ? 'text-yellow-400' : 'text-gray-300'
-                    } hover:text-yellow-400`}
+                  className={`p-1 ${rating && star <= rating ? 'text-status-caution' : 'text-gray-300'
+                    } hover:text-status-caution`}
                 >
                   <Star className="h-6 w-6 fill-current" />
                 </button>
@@ -598,7 +598,7 @@ const CompanyApplicantDetailPage = () => {
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   rows={3}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
                   placeholder="Add internal notes about this candidate..."
                 />
               </div>
@@ -610,7 +610,7 @@ const CompanyApplicantDetailPage = () => {
                   value={feedback}
                   onChange={(e) => setFeedback(e.target.value)}
                   rows={3}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
                   placeholder="Feedback to share with the candidate..."
                 />
               </div>

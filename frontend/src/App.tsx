@@ -343,21 +343,17 @@ function App() {
           }}
         >
           <OfflineIndicator />
+          {/* Styling lives entirely in index.css so toasts, the header
+              notification panel and status chips stay one system.
+              `richColors` is off on purpose — it would override the
+              semantic rail with its own pastel washes. */}
           <Toaster
             position="top-right"
-            richColors
             expand={false}
             closeButton
+            gap={10}
             offset="80px"
-            toastOptions={{
-              style: {
-                borderRadius: '16px',
-                padding: '16px',
-                fontSize: '14px',
-                fontWeight: '500',
-              },
-              className: 'sonner-toast',
-            }}
+            visibleToasts={4}
           />
           <Router>
             <AppContent />

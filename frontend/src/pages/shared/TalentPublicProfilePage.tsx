@@ -123,7 +123,7 @@ const TalentPublicProfilePage = () => {
 
     const getAvailabilityColor = (status: string) => {
         const colors: Record<string, string> = {
-            available: 'bg-green-100 text-green-700',
+            available: 'bg-status-positive-tint text-status-positive',
             open_to_offers: 'bg-blue-100 text-blue-700',
             not_available: 'bg-slate-100 text-slate-600',
         };

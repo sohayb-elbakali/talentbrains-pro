@@ -111,7 +111,7 @@ export default function JobListings() {
   });
 
   const getMatchColor = (score: number) => {
-    if (score >= 90) return 'text-green-700 bg-green-100';
+    if (score >= 90) return 'text-white bg-blue-600';
     if (score >= 80) return 'text-blue-700 bg-blue-100';
     return 'text-slate-700 bg-slate-100';
   };
@@ -205,12 +205,12 @@ export default function JobListings() {
 
         {/* Error State */}
         {isError && (
-          <div className="flex flex-col items-center justify-center py-20 bg-white rounded-2xl border border-red-200">
-            <h3 className="text-2xl font-bold text-red-900 mb-2">Failed to Load Jobs</h3>
-            <p className="text-red-600">{error?.message || 'An error occurred'}</p>
+          <div className="flex flex-col items-center justify-center py-20 bg-white rounded-2xl border border-status-critical/25">
+            <h3 className="text-2xl font-bold text-status-critical mb-2">Failed to Load Jobs</h3>
+            <p className="text-status-critical">{error?.message || 'An error occurred'}</p>
             <button
               onClick={() => window.location.reload()}
-              className="mt-4 px-6 py-3 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
+              className="mt-4 px-6 py-3 bg-status-critical text-white rounded-lg hover:brightness-95 transition-colors"
             >
               Retry
             </button>
@@ -312,8 +312,8 @@ export default function JobListings() {
                           <span className="text-sm font-medium text-slate-700 truncate">{job.type}</span>
                         </div>
                         <div className="col-span-2 flex items-center gap-2 bg-slate-50 rounded-lg px-3 py-2 border border-slate-200">
-                          <CurrencyDollar size={16} weight="regular" className="text-green-600 flex-shrink-0" />
-                          <span className="text-sm font-semibold text-green-700">{job.salary}</span>
+                          <CurrencyDollar size={16} weight="regular" className="text-status-positive flex-shrink-0" />
+                          <span className="text-sm font-semibold text-status-positive">{job.salary}</span>
                         </div>
                       </div>
 

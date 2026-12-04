@@ -101,8 +101,8 @@ export default function AdminDashboard() {
                 {stats?.totalUsers || 0}
               </p>
             </div>
-            <div className="p-3 bg-purple-100 rounded-full">
-              <Users className="h-6 w-6 text-purple-600" />
+            <div className="p-3 bg-primary/10 rounded-full">
+              <Users className="h-6 w-6 text-primary" />
             </div>
           </div>
           <p className="text-xs text-gray-500 mt-2">+12% from last month</p>
@@ -141,8 +141,8 @@ export default function AdminDashboard() {
                 {stats?.totalJobs || 0}
               </p>
             </div>
-            <div className="p-3 bg-green-100 rounded-full">
-              <Briefcase className="h-6 w-6 text-green-600" />
+            <div className="p-3 bg-status-positive-tint rounded-full">
+              <Briefcase className="h-6 w-6 text-status-positive" />
             </div>
           </div>
           <p className="text-xs text-gray-500 mt-2">15 expiring soon</p>
@@ -161,8 +161,8 @@ export default function AdminDashboard() {
                 {stats?.totalApplications || 0}
               </p>
             </div>
-            <div className="p-3 bg-orange-100 rounded-full">
-              <TrendingUp className="h-6 w-6 text-orange-600" />
+            <div className="p-3 bg-status-caution-tint rounded-full">
+              <TrendingUp className="h-6 w-6 text-status-caution" />
             </div>
           </div>
           <p className="text-xs text-gray-500 mt-2">+8% from last week</p>
@@ -181,8 +181,8 @@ export default function AdminDashboard() {
                 {stats?.activeMatches || 0}
               </p>
             </div>
-            <div className="p-3 bg-indigo-100 rounded-full">
-              <Activity className="h-6 w-6 text-indigo-600" />
+            <div className="p-3 bg-primary/10 rounded-full">
+              <Activity className="h-6 w-6 text-primary" />
             </div>
           </div>
           <p className="text-xs text-gray-500 mt-2">
@@ -203,8 +203,8 @@ export default function AdminDashboard() {
                 {stats?.systemHealth || 0}%
               </p>
             </div>
-            <div className="p-3 bg-green-100 rounded-full">
-              <Shield className="h-6 w-6 text-green-600" />
+            <div className="p-3 bg-status-positive-tint rounded-full">
+              <Shield className="h-6 w-6 text-status-positive" />
             </div>
           </div>
           <p className="text-xs text-gray-500 mt-2">All systems operational</p>
@@ -239,8 +239,8 @@ export default function AdminDashboard() {
                   className="flex items-center justify-between p-4 bg-gray-50 rounded-lg"
                 >
                   <div className="flex items-center space-x-4">
-                    <div className="w-10 h-10 bg-purple-100 rounded-full flex items-center justify-center">
-                      <span className="text-purple-600 font-semibold text-sm">
+                    <div className="w-10 h-10 bg-primary/10 rounded-full flex items-center justify-center">
+                      <span className="text-primary font-semibold text-sm">
                         {user.full_name
                           ? user.full_name.charAt(0).toUpperCase()
                           : user.email.charAt(0).toUpperCase()}
@@ -256,17 +256,17 @@ export default function AdminDashboard() {
                   <div className="flex items-center space-x-4">
                     <span
                       className={`px-2 py-1 text-xs font-medium rounded-full ${user.role === "admin"
-                        ? "bg-red-100 text-red-800"
+                        ? "bg-status-critical-tint text-status-critical"
                         : user.role === "company"
                           ? "bg-blue-100 text-blue-800"
-                          : "bg-green-100 text-green-800"
+                          : "bg-status-positive-tint text-status-positive"
                         }`}
                     >
                       {user.role}
                     </span>
                     <span
                       className={`px-2 py-1 text-xs font-medium rounded-full ${user.is_active
-                        ? "bg-green-100 text-green-800"
+                        ? "bg-status-positive-tint text-status-positive"
                         : "bg-gray-100 text-gray-800"
                         }`}
                     >
@@ -340,7 +340,7 @@ export default function AdminDashboard() {
           </div>
           <div className="p-6 space-y-4">
             <div className="flex items-start space-x-3">
-              <div className="w-2 h-2 bg-green-500 rounded-full mt-2"></div>
+              <div className="w-2 h-2 bg-status-positive rounded-full mt-2"></div>
               <div>
                 <p className="text-sm font-medium text-gray-900">
                   New company registered
@@ -362,7 +362,7 @@ export default function AdminDashboard() {
               </div>
             </div>
             <div className="flex items-start space-x-3">
-              <div className="w-2 h-2 bg-yellow-500 rounded-full mt-2"></div>
+              <div className="w-2 h-2 bg-status-caution rounded-full mt-2"></div>
               <div>
                 <p className="text-sm font-medium text-gray-900">
                   User verification pending
@@ -373,7 +373,7 @@ export default function AdminDashboard() {
               </div>
             </div>
             <div className="flex items-start space-x-3">
-              <div className="w-2 h-2 bg-purple-500 rounded-full mt-2"></div>
+              <div className="w-2 h-2 bg-primary rounded-full mt-2"></div>
               <div>
                 <p className="text-sm font-medium text-gray-900">
                   AI matching completed
@@ -392,25 +392,25 @@ export default function AdminDashboard() {
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.9 }}
-        className="mt-8 bg-gradient-to-r from-green-600 to-emerald-600 rounded-xl p-6 text-white"
+        className="mt-8 bg-status-positive rounded-xl p-6 text-white"
       >
         <div className="flex items-center justify-between">
           <div>
             <h3 className="text-lg font-semibold mb-2">System Status</h3>
-            <p className="text-green-100">
+            <p className="text-white/75">
               All systems are running smoothly. No issues detected.
             </p>
           </div>
           <div className="text-right">
             <div className="text-2xl font-bold">✓</div>
-            <div className="text-sm text-green-100">Healthy</div>
+            <div className="text-sm text-white/75">Healthy</div>
           </div>
         </div>
         <div className="mt-4 flex space-x-4">
-          <button className="px-4 py-2 bg-white text-green-600 rounded-lg hover:bg-gray-100 transition-colors font-medium">
+          <button className="px-4 py-2 bg-white text-status-positive rounded-lg hover:bg-gray-100 transition-colors font-medium">
             View Logs
           </button>
-          <button className="px-4 py-2 bg-green-700 text-white rounded-lg hover:bg-green-800 transition-colors">
+          <button className="px-4 py-2 bg-status-positive text-white rounded-lg hover:brightness-95 transition-colors">
             Run Diagnostics
           </button>
         </div>
