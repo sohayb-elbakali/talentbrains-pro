@@ -344,7 +344,7 @@ const JobDetailPage: React.FC = () => {
                   Review applicants
                 </Link>
                 <Link
-                  to={`/company/jobs/${job.id}/matching`}
+                  to={`/company/matches?job_id=${job.id}`}
                   className="flex items-center justify-center gap-2 w-full h-10 rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-800 hover:bg-slate-50 hover:border-slate-400 transition-colors"
                 >
                   <Sparkle size={16} />

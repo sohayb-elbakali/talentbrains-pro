@@ -12,6 +12,14 @@ const CreateJobPage: React.FC = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
+  // Hiring defaults from Settings pre-fill the form. Keyed on the JSON so a
+  // profile refresh with the same values doesn't reset what's been typed.
+  const defaultsKey = JSON.stringify((profile as any)?.preferences?.job_defaults || null);
+  const jobDefaults = React.useMemo(() => {
+    const d = JSON.parse(defaultsKey);
+    return d ? { employment_type: d.employment_type, experience_level: d.experience_level, remote_allowed: !!d.remote_allowed } : undefined;
+  }, [defaultsKey]);
+
   const handleSubmit = async (data: any) => {
     if (!user || !profile) {
       notify.showError("You must be signed in as a company to post a job.");
@@ -99,7 +107,7 @@ const CreateJobPage: React.FC = () => {
             It goes live as soon as you publish. You can edit or pause it any time.
           </p>
         </header>
-        <JobForm onSubmit={handleSubmit} />
+        <JobForm onSubmit={handleSubmit} initialValues={jobDefaults} />
       </div>
     </div>
   );

@@ -54,7 +54,7 @@ export default function ProfileCompletion() {
           location: formData.location.trim(),
           title: formData.title.trim()
         }
-      });
+      }, { silent: true });
 
       if (result?.success) {
         notify.showSuccess('Profile completed successfully!');

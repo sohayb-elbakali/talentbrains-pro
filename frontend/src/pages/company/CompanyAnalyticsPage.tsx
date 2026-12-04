@@ -1,564 +1,563 @@
-import { useState, useMemo, useRef } from 'react';
-import { motion } from 'framer-motion';
-import { useQuery, keepPreviousData } from '@tanstack/react-query';
+import { useMemo, useState, type ReactNode } from "react";
+import { Link } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import {
-    AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
-    BarChart, Bar, PieChart, Pie, Cell, LineChart, Line, Legend
-} from 'recharts';
-import {
-    ChartBar, Users, Briefcase, Eye, TrendUp, Calendar,
-    ArrowUp, ArrowDown, Clock, CheckCircle, XCircle, Hourglass
-} from '@phosphor-icons/react';
-import { useAuth, useUserData } from '../../hooks/useAuth';
-import { db } from '../../lib/supabase/index';
-import { DashboardSkeleton } from '../../components/ui/Skeleton';
+  Area,
+  AreaChart,
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  Pie,
+  PieChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+import { ArrowDown, ArrowUp, CaretRight, ChartBar } from "@phosphor-icons/react";
+import { useAuth } from "../../hooks/useAuth";
+import { db } from "../../lib/supabase/index";
+import { DashboardSkeleton } from "../../components/ui/Skeleton";
 
-// Chart palette: one blue in light-to-dark steps plus slate.
-// Categories are told apart by lightness, not by extra hues.
-const COLORS = {
-    primary: '#2563EB',      // blue-600
-    primaryLight: '#93C5FD', // blue-300
-    secondary: '#94A3B8',    // slate-400
-    grid: '#E2E8F0',         // slate-200
-    axis: '#94A3B8',         // slate-400
+type Range = "7d" | "30d" | "90d" | "1y";
+
+const RANGES: { value: Range; label: string; days: number }[] = [
+  { value: "7d", label: "7 days", days: 7 },
+  { value: "30d", label: "30 days", days: 30 },
+  { value: "90d", label: "90 days", days: 90 },
+  { value: "1y", label: "12 months", days: 365 },
+];
+
+const PIPELINE = [
+  { key: "pending", label: "New", dot: "bg-slate-400", hex: "#94A3B8" },
+  { key: "reviewed", label: "Reviewed", dot: "bg-blue-300", hex: "#93C5FD" },
+  { key: "interview", label: "Interview", dot: "bg-blue-600", hex: "#2563EB" },
+  { key: "offer", label: "Offer sent", dot: "bg-emerald-400", hex: "#34D399" },
+  { key: "accepted", label: "Hired", dot: "bg-emerald-600", hex: "#059669" },
+  { key: "rejected", label: "Rejected", dot: "bg-red-400", hex: "#F87171" },
+  { key: "withdrawn", label: "Withdrawn", dot: "bg-slate-300", hex: "#CBD5E1" },
+];
+
+const C = { blue: "#2563EB", blueLight: "#BFDBFE", green: "#059669", grid: "#E2E8F0", axis: "#64748B" };
+
+const tooltipStyle = {
+  background: "white",
+  border: "1px solid #CBD5E1",
+  borderRadius: 8,
+  fontSize: 13,
+  boxShadow: "0 4px 12px -2px rgb(15 23 42 / 0.08)",
 };
 
-const PIE_COLORS = ['#1E40AF', '#2563EB', '#60A5FA', '#BFDBFE', '#64748B', '#CBD5E1'];
-
-interface AnalyticsData {
-    totalJobs: number;
-    activeJobs: number;
-    totalApplications: number;
-    pendingReview: number;
-    interviewed: number;
-    hired: number;
-    rejected: number;
-    avgTimeToHire: number;
-    profileViews: number;
-    applicationsByDay: { date: string; count: number }[];
-    applicationsByJob: { name: string; applications: number; views: number }[];
-    applicationsByStatus: { name: string; value: number }[];
-    monthlyTrends: { month: string; applications: number; hires: number }[];
+function ChartCard({
+  title,
+  note,
+  legend,
+  children,
+  className = "",
+}: {
+  title: string;
+  note?: string;
+  legend?: { label: string; color: string }[];
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <section className={`bg-white rounded-xl border border-slate-300 shadow-sm p-5 ${className}`}>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 mb-4">
+        <h2 className="text-base font-semibold text-slate-900">{title}</h2>
+        <div className="flex items-center gap-3 text-sm text-slate-600">
+          {legend?.map((l) => (
+            <span key={l.label} className="inline-flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-sm" style={{ background: l.color }} />
+              {l.label}
+            </span>
+          ))}
+          {note && <span className="text-slate-500">{note}</span>}
+        </div>
+      </div>
+      {children}
+    </section>
+  );
 }
 
+function EmptyChart({ text, height = 240 }: { text: string; height?: number }) {
+  return (
+    <div
+      className="flex items-center justify-center text-sm text-slate-500 rounded-lg border border-dashed border-slate-300"
+      style={{ height }}
+    >
+      {text}
+    </div>
+  );
+}
+
+const JOB_STATUS: Record<string, { label: string; dot: string }> = {
+  active: { label: "Live", dot: "bg-emerald-500" },
+  paused: { label: "Paused", dot: "bg-slate-400" },
+  draft: { label: "Draft", dot: "bg-slate-300" },
+  closed: { label: "Closed", dot: "bg-slate-300" },
+};
+
+const DAY = 86_400_000;
+const appDate = (a: any) => new Date(a.applied_at || a.created_at).getTime();
+
+interface Bucket {
+  label: string;
+  start: number;
+  end: number;
+  count: number;
+}
+
+/**
+ * Applications per bucket for the chosen range. Short ranges use days,
+ * 90 days uses weeks and 12 months uses months, so no application is dropped.
+ */
+function buildSeries(apps: any[], range: Range): Bucket[] {
+  const buckets: Bucket[] = [];
+  if (range === "1y") {
+    const now = new Date();
+    for (let i = 11; i >= 0; i--) {
+      const start = new Date(now.getFullYear(), now.getMonth() - i, 1).getTime();
+      const end = new Date(now.getFullYear(), now.getMonth() - i + 1, 1).getTime();
+      buckets.push({ label: new Date(start).toLocaleDateString("en-US", { month: "short" }), start, end, count: 0 });
+    }
+  } else {
+    const days = RANGES.find((r) => r.value === range)!.days;
+    const step = range === "90d" ? 7 : 1;
+    const tomorrow = new Date();
+    tomorrow.setHours(0, 0, 0, 0);
+    const endOfToday = tomorrow.getTime() + DAY;
+    for (let i = Math.ceil(days / step) - 1; i >= 0; i--) {
+      const end = endOfToday - i * step * DAY;
+      const start = end - step * DAY;
+      buckets.push({
+        label: new Date(start).toLocaleDateString("en-US", { month: "short", day: "numeric" }),
+        start,
+        end,
+        count: 0,
+      });
+    }
+  }
+  apps.forEach((a) => {
+    const t = appDate(a);
+    const b = buckets.find((x) => t >= x.start && t < x.end);
+    if (b) b.count++;
+  });
+  return buckets;
+}
+
+const card = "bg-white rounded-xl border border-slate-300 shadow-sm";
+
 const CompanyAnalyticsPage = () => {
-    const { profile } = useAuth();
-    const { data: userData } = useUserData(profile?.id);
-    const [dateRange, setDateRange] = useState<'7d' | '30d' | '90d' | '1y'>('30d');
+  const { profile } = useAuth();
+  const [range, setRange] = useState<Range>("30d");
 
-    // Use React Query for caching - data persists across tab switches
-    const { data: analytics, isLoading, isFetching, isPlaceholderData } = useQuery({
-        queryKey: ['company-analytics', profile?.id, dateRange],
-        queryFn: async (): Promise<AnalyticsData | null> => {
-            if (!profile?.id) return null;
+  // Fetch once; the range is applied in the browser so switching is instant.
+  const { data, isLoading } = useQuery({
+    queryKey: ["company-analytics-raw", profile?.id],
+    queryFn: async () => {
+      if (!profile?.id) return null;
+      const { data: company } = await db.getCompany(profile.id);
+      if (!company) return null;
+      const [{ data: jobs }, { data: apps }] = await Promise.all([
+        db.getJobs({ company_id: company.id }),
+        db.getApplications({ company_id: company.id }),
+      ]);
+      return { jobs: (jobs || []) as any[], apps: (apps || []) as any[] };
+    },
+    enabled: !!profile?.id,
+    staleTime: 10 * 60 * 1000,
+    refetchOnWindowFocus: false,
+  });
 
-            // Get company data
-            const { data: companyData } = await db.getCompany(profile.id);
-            if (!companyData) return null;
+  const stats = useMemo(() => {
+    if (!data) return null;
+    const { jobs, apps } = data;
+    const days = RANGES.find((r) => r.value === range)!.days;
+    const now = Date.now();
+    const inRange = apps.filter((a) => appDate(a) >= now - days * DAY);
+    const prev = apps.filter((a) => appDate(a) >= now - 2 * days * DAY && appDate(a) < now - days * DAY);
+    const change = prev.length ? Math.round(((inRange.length - prev.length) / prev.length) * 100) : null;
 
-            // Fetch jobs
-            const { data: jobs } = await db.getJobs({ company_id: companyData.id });
-            const allJobs = jobs || [];
+    const byStatus: Record<string, number> = {};
+    apps.forEach((a) => (byStatus[a.status] = (byStatus[a.status] || 0) + 1));
+    const interviewed = (byStatus.interview || 0) + (byStatus.offer || 0) + (byStatus.accepted || 0);
 
-            // Fetch applications
-            const { data: applications } = await db.getApplications({ company_id: companyData.id });
-            const allApplications = applications || [];
+    const jobRows = jobs
+      .map((j) => {
+        const applicants = apps.filter((a) => a.job_id === j.id).length;
+        const views = j.views_count ?? 0;
+        return {
+          id: j.id as string,
+          title: j.title as string,
+          status: j.status as string,
+          views,
+          applicants,
+          conversion: views ? Math.round((applicants / views) * 100) : null,
+        };
+      })
+      .sort((a, b) => b.applicants - a.applicants || b.views - a.views);
 
-            // Calculate analytics
-            const activeJobs = allJobs.filter((j: any) => j.status === 'active').length;
-
-            // Application status breakdown
-            const statusCounts = {
-                pending: 0,
-                reviewed: 0,
-                interview: 0,
-                offer: 0,
-                accepted: 0,
-                rejected: 0,
-                withdrawn: 0,
-            };
-
-            allApplications.forEach((app: any) => {
-                if (statusCounts.hasOwnProperty(app.status)) {
-                    statusCounts[app.status as keyof typeof statusCounts]++;
-                }
-            });
-
-            // Calculate days based on dateRange
-            const daysMap = { '7d': 7, '30d': 30, '90d': 90, '1y': 365 };
-            const numDays = daysMap[dateRange];
-
-            // Applications by day
-            const applicationsByDayMap: { [key: string]: number } = {};
-            const today = new Date();
-            for (let i = numDays - 1; i >= 0; i--) {
-                const date = new Date(today);
-                date.setDate(date.getDate() - i);
-                const key = date.toISOString().split('T')[0];
-                applicationsByDayMap[key] = 0;
-            }
-
-            allApplications.forEach((app: any) => {
-                const date = new Date(app.applied_at || app.created_at).toISOString().split('T')[0];
-                if (applicationsByDayMap.hasOwnProperty(date)) {
-                    applicationsByDayMap[date]++;
-                }
-            });
-
-            // Sample data for larger ranges to avoid too many data points
-            const entries = Object.entries(applicationsByDayMap);
-            const sampledEntries = numDays > 30
-                ? entries.filter((_, i) => i % Math.ceil(numDays / 30) === 0)
-                : entries;
-
-            const applicationsByDay = sampledEntries.map(([date, count]) => ({
-                date: new Date(date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
-                count,
-            }));
-
-            // Applications by job
-            const jobApplications: { [key: string]: { applications: number; views: number } } = {};
-            allJobs.forEach((job: any) => {
-                jobApplications[job.id] = { applications: 0, views: Math.floor(Math.random() * 200) + 50 };
-            });
-
-            allApplications.forEach((app: any) => {
-                if (jobApplications[app.job_id]) {
-                    jobApplications[app.job_id].applications++;
-                }
-            });
-
-            const applicationsByJob = allJobs.slice(0, 6).map((job: any) => ({
-                name: job.title.length > 20 ? job.title.substring(0, 20) + '...' : job.title,
-                applications: jobApplications[job.id]?.applications || 0,
-                views: jobApplications[job.id]?.views || 0,
-            }));
-
-            // Status pie chart data
-            const applicationsByStatus = [
-                { name: 'Pending', value: statusCounts.pending },
-                { name: 'Reviewed', value: statusCounts.reviewed },
-                { name: 'Interview', value: statusCounts.interview },
-                { name: 'Offer', value: statusCounts.offer },
-                { name: 'Accepted', value: statusCounts.accepted },
-                { name: 'Rejected', value: statusCounts.rejected },
-            ].filter(item => item.value > 0);
-
-            // Monthly trends (simulated for demo)
-            const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'];
-            const monthlyTrends = months.map((month, i) => ({
-                month,
-                applications: Math.floor(Math.random() * 50) + 10 + i * 5,
-                hires: Math.floor(Math.random() * 10) + 1,
-            }));
-
-            return {
-                totalJobs: allJobs.length,
-                activeJobs,
-                totalApplications: allApplications.length,
-                pendingReview: statusCounts.pending,
-                interviewed: statusCounts.interview,
-                hired: statusCounts.accepted,
-                rejected: statusCounts.rejected,
-                avgTimeToHire: 14, // Simulated
-                profileViews: Math.floor(Math.random() * 500) + 100,
-                applicationsByDay,
-                applicationsByJob,
-                applicationsByStatus,
-                monthlyTrends,
-            };
-        },
-        enabled: !!profile?.id,
-        staleTime: 30 * 60 * 1000, // 30 minutes
-        gcTime: 2 * 60 * 60 * 1000, // 2 hours
-        refetchOnWindowFocus: false,
-        refetchOnMount: false,
-        placeholderData: keepPreviousData, // Keep showing previous data while fetching new range
+    // Last 6 months: applications received vs people hired (hire date = when marked hired).
+    const nowD = new Date();
+    const monthly = Array.from({ length: 6 }, (_, k) => {
+      const i = 5 - k;
+      const start = new Date(nowD.getFullYear(), nowD.getMonth() - i, 1).getTime();
+      const end = new Date(nowD.getFullYear(), nowD.getMonth() - i + 1, 1).getTime();
+      return {
+        month: new Date(start).toLocaleDateString("en-US", { month: "short" }),
+        applications: apps.filter((a) => appDate(a) >= start && appDate(a) < end).length,
+        hires: apps.filter((a) => {
+          if (a.status !== "accepted") return false;
+          const t = new Date(a.updated_at || a.applied_at || a.created_at).getTime();
+          return t >= start && t < end;
+        }).length,
+      };
     });
 
-    // Calculate trends
-    const trends = useMemo(() => {
-        if (!analytics) return { applications: 0, hires: 0 };
-        return {
-            applications: 12.5, // Simulated % change
-            hires: 8.3,
-        };
-    }, [analytics]);
+    const pie = PIPELINE.map((p) => ({ name: p.label, value: byStatus[p.key] || 0, hex: p.hex })).filter((p) => p.value > 0);
 
-    // Only show skeleton on initial load (no cached data)
-    const isInitialLoading = isLoading && !analytics;
+    return {
+      total: apps.length,
+      monthly,
+      pie,
+      topJobs: jobRows.slice(0, 6).map((j) => ({
+        name: j.title.length > 22 ? `${j.title.slice(0, 21)}…` : j.title,
+        Applicants: j.applicants,
+        Views: j.views,
+      })),
+      inRange: inRange.length,
+      change,
+      activeJobs: jobs.filter((j) => j.status === "active").length,
+      totalJobs: jobs.length,
+      waiting: byStatus.pending || 0,
+      hired: byStatus.accepted || 0,
+      interviewRate: apps.length ? Math.round((interviewed / apps.length) * 100) : 0,
+      byStatus,
+      series: buildSeries(apps, range),
+      jobRows,
+    };
+  }, [data, range]);
 
-    if (isInitialLoading) {
-        return (
-            <div className="min-h-screen bg-slate-50 p-4 sm:p-6 lg:p-8">
-                <div className="max-w-7xl mx-auto">
-                    <DashboardSkeleton />
-                </div>
-            </div>
-        );
-    }
-
-    if (!analytics) {
-        return (
-            <div className="min-h-screen bg-slate-50 flex items-center justify-center">
-                <div className="text-center">
-                    <ChartBar size={64} className="text-slate-300 mx-auto mb-4" />
-                    <h2 className="text-xl font-semibold text-slate-700">No analytics data available</h2>
-                    <p className="text-slate-500">Start posting jobs to see your analytics</p>
-                </div>
-            </div>
-        );
-    }
-
-    const stats = [
-        {
-            label: 'Total Applications',
-            value: analytics.totalApplications,
-            icon: Users,
-            color: 'bg-blue-500',
-            bgColor: 'bg-blue-50',
-            trend: trends.applications,
-            trendUp: true,
-        },
-        {
-            label: 'Active Jobs',
-            value: analytics.activeJobs,
-            icon: Briefcase,
-            color: 'bg-status-positive',
-            bgColor: 'bg-status-positive-tint',
-            trend: null,
-            trendUp: null,
-        },
-        {
-            label: 'Pending Review',
-            value: analytics.pendingReview,
-            icon: Hourglass,
-            color: 'bg-status-caution',
-            bgColor: 'bg-status-caution-tint',
-            trend: null,
-            trendUp: null,
-        },
-        {
-            label: 'Hired',
-            value: analytics.hired,
-            icon: CheckCircle,
-            color: 'bg-status-positive',
-            bgColor: 'bg-status-positive-tint',
-            trend: trends.hires,
-            trendUp: true,
-        },
-    ];
-
+  if (isLoading && !data) {
     return (
-        <div className="min-h-screen bg-slate-50 p-4 sm:p-6 lg:p-8">
-            <div className="max-w-7xl mx-auto">
-                {/* Header */}
-                <motion.div
-                    initial={{ opacity: 0, y: -20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    className="mb-8"
-                >
-                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                        <div>
-                            <h1 className="text-3xl font-bold text-slate-900">
-                                Analytics <span className="text-primary">Dashboard</span>
-                            </h1>
-                            <p className="text-slate-500 mt-1">
-                                Track your recruitment performance and insights
-                            </p>
-                        </div>
-
-                        {/* Date Range Selector */}
-                        <div className="flex items-center gap-3">
-                            {(isFetching || isPlaceholderData) && (
-                                <div className="flex items-center gap-2 text-sm text-primary">
-                                    <div className="w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-                                    <span>Updating...</span>
-                                </div>
-                            )}
-                            <div className="flex items-center gap-2 bg-white rounded-xl p-1 border border-slate-200 shadow-sm">
-                                {(['7d', '30d', '90d', '1y'] as const).map((range) => (
-                                    <button
-                                        key={range}
-                                        onClick={() => setDateRange(range)}
-                                        disabled={isFetching}
-                                        className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${dateRange === range
-                                            ? 'bg-primary text-white shadow-md'
-                                            : 'text-slate-600 hover:bg-slate-100'
-                                            } ${isFetching ? 'opacity-70 cursor-not-allowed' : ''}`}
-                                    >
-                                        {range === '7d' ? '7 Days' : range === '30d' ? '30 Days' : range === '90d' ? '90 Days' : '1 Year'}
-                                    </button>
-                                ))}
-                            </div>
-                        </div>
-                    </div>
-                </motion.div>
-
-                {/* Stats Cards */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-                    {stats.map((stat, index) => {
-                        const Icon = stat.icon;
-                        return (
-                            <motion.div
-                                key={stat.label}
-                                initial={{ opacity: 0, y: 20 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                transition={{ delay: index * 0.1 }}
-                                className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm hover:shadow-md transition-all"
-                            >
-                                <div className="flex items-start justify-between">
-                                    <div className={`p-3 rounded-xl ${stat.bgColor}`}>
-                                        <Icon size={24} weight="duotone" className={stat.color.replace('bg-', 'text-')} />
-                                    </div>
-                                    {stat.trend !== null && (
-                                        <div className={`flex items-center gap-1 text-sm font-medium ${stat.trendUp ? 'text-status-positive' : 'text-status-critical'
-                                            }`}>
-                                            {stat.trendUp ? <ArrowUp size={16} /> : <ArrowDown size={16} />}
-                                            {stat.trend}%
-                                        </div>
-                                    )}
-                                </div>
-                                <div className="mt-4">
-                                    <p className="text-3xl font-bold text-slate-900">{stat.value}</p>
-                                    <p className="text-slate-500 text-sm mt-1">{stat.label}</p>
-                                </div>
-                            </motion.div>
-                        );
-                    })}
-                </div>
-
-                {/* Charts Row 1 */}
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
-                    {/* Applications Over Time */}
-                    <motion.div
-                        initial={{ opacity: 0, y: 20 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: 0.2 }}
-                        className="lg:col-span-2 bg-white rounded-2xl p-6 border border-slate-200 shadow-sm"
-                    >
-                        <div className="flex items-center justify-between mb-6">
-                            <div>
-                                <h3 className="text-lg font-semibold text-slate-900">Applications Over Time</h3>
-                                <p className="text-slate-500 text-sm">Daily application submissions</p>
-                            </div>
-                            <div className="flex items-center gap-2 text-sm text-slate-500">
-                                <Calendar size={16} />
-                                Last 30 days
-                            </div>
-                        </div>
-                        <ResponsiveContainer width="100%" height={300}>
-                            <AreaChart data={analytics.applicationsByDay}>
-                                <defs>
-                                    <linearGradient id="colorApplications" x1="0" y1="0" x2="0" y2="1">
-                                        <stop offset="5%" stopColor={COLORS.primary} stopOpacity={0.3} />
-                                        <stop offset="95%" stopColor={COLORS.primary} stopOpacity={0} />
-                                    </linearGradient>
-                                </defs>
-                                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-                                <XAxis
-                                    dataKey="date"
-                                    stroke="#94A3B8"
-                                    fontSize={12}
-                                    tickLine={false}
-                                    axisLine={false}
-                                />
-                                <YAxis
-                                    stroke="#94A3B8"
-                                    fontSize={12}
-                                    tickLine={false}
-                                    axisLine={false}
-                                />
-                                <Tooltip
-                                    contentStyle={{
-                                        backgroundColor: 'white',
-                                        border: '1px solid #E2E8F0',
-                                        borderRadius: '12px',
-                                        boxShadow: '0 4px 6px -1px rgba(0,0,0,0.1)',
-                                    }}
-                                />
-                                <Area
-                                    type="monotone"
-                                    dataKey="count"
-                                    stroke={COLORS.primary}
-                                    strokeWidth={2}
-                                    fill="url(#colorApplications)"
-                                    name="Applications"
-                                />
-                            </AreaChart>
-                        </ResponsiveContainer>
-                    </motion.div>
-
-                    {/* Application Status Distribution */}
-                    <motion.div
-                        initial={{ opacity: 0, y: 20 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: 0.3 }}
-                        className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm"
-                    >
-                        <h3 className="text-lg font-semibold text-slate-900 mb-2">Status Distribution</h3>
-                        <p className="text-slate-500 text-sm mb-6">Application pipeline breakdown</p>
-                        <ResponsiveContainer width="100%" height={220}>
-                            <PieChart>
-                                <Pie
-                                    data={analytics.applicationsByStatus}
-                                    cx="50%"
-                                    cy="50%"
-                                    innerRadius={60}
-                                    outerRadius={80}
-                                    paddingAngle={5}
-                                    dataKey="value"
-                                >
-                                    {analytics.applicationsByStatus.map((entry, index) => (
-                                        <Cell key={`cell-${index}`} fill={PIE_COLORS[index % PIE_COLORS.length]} />
-                                    ))}
-                                </Pie>
-                                <Tooltip
-                                    contentStyle={{
-                                        backgroundColor: 'white',
-                                        border: '1px solid #E2E8F0',
-                                        borderRadius: '12px',
-                                    }}
-                                />
-                            </PieChart>
-                        </ResponsiveContainer>
-                        <div className="flex flex-wrap justify-center gap-3 mt-4">
-                            {analytics.applicationsByStatus.map((entry, index) => (
-                                <div key={entry.name} className="flex items-center gap-2 text-sm">
-                                    <div
-                                        className="w-3 h-3 rounded-full"
-                                        style={{ backgroundColor: PIE_COLORS[index % PIE_COLORS.length] }}
-                                    />
-                                    <span className="text-slate-600">{entry.name}</span>
-                                    <span className="font-semibold text-slate-900">{entry.value}</span>
-                                </div>
-                            ))}
-                        </div>
-                    </motion.div>
-                </div>
-
-                {/* Charts Row 2 */}
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-                    {/* Applications by Job */}
-                    <motion.div
-                        initial={{ opacity: 0, y: 20 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: 0.4 }}
-                        className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm"
-                    >
-                        <h3 className="text-lg font-semibold text-slate-900 mb-2">Applications by Job</h3>
-                        <p className="text-slate-500 text-sm mb-6">Compare applications and views per job</p>
-                        <ResponsiveContainer width="100%" height={300}>
-                            <BarChart data={analytics.applicationsByJob} layout="vertical">
-                                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" horizontal={false} />
-                                <XAxis type="number" stroke="#94A3B8" fontSize={12} />
-                                <YAxis
-                                    type="category"
-                                    dataKey="name"
-                                    stroke="#94A3B8"
-                                    fontSize={12}
-                                    width={100}
-                                    tickLine={false}
-                                />
-                                <Tooltip
-                                    contentStyle={{
-                                        backgroundColor: 'white',
-                                        border: '1px solid #E2E8F0',
-                                        borderRadius: '12px',
-                                    }}
-                                />
-                                <Legend />
-                                <Bar dataKey="applications" fill={COLORS.primary} name="Applications" radius={[0, 4, 4, 0]} />
-                                <Bar dataKey="views" fill={COLORS.primaryLight} name="Views" radius={[0, 4, 4, 0]} />
-                            </BarChart>
-                        </ResponsiveContainer>
-                    </motion.div>
-
-                    {/* Monthly Trends */}
-                    <motion.div
-                        initial={{ opacity: 0, y: 20 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: 0.5 }}
-                        className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm"
-                    >
-                        <h3 className="text-lg font-semibold text-slate-900 mb-2">Monthly Trends</h3>
-                        <p className="text-slate-500 text-sm mb-6">Applications vs Hires over time</p>
-                        <ResponsiveContainer width="100%" height={300}>
-                            <LineChart data={analytics.monthlyTrends}>
-                                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-                                <XAxis dataKey="month" stroke="#94A3B8" fontSize={12} />
-                                <YAxis stroke="#94A3B8" fontSize={12} />
-                                <Tooltip
-                                    contentStyle={{
-                                        backgroundColor: 'white',
-                                        border: '1px solid #E2E8F0',
-                                        borderRadius: '12px',
-                                    }}
-                                />
-                                <Legend />
-                                <Line
-                                    type="monotone"
-                                    dataKey="applications"
-                                    stroke={COLORS.primary}
-                                    strokeWidth={3}
-                                    dot={{ fill: COLORS.primary, strokeWidth: 2, r: 4 }}
-                                    name="Applications"
-                                />
-                                <Line
-                                    type="monotone"
-                                    dataKey="hires"
-                                    stroke={COLORS.secondary}
-                                    strokeWidth={3}
-                                    dot={{ fill: COLORS.secondary, strokeWidth: 2, r: 4 }}
-                                    name="Hires"
-                                />
-                            </LineChart>
-                        </ResponsiveContainer>
-                    </motion.div>
-                </div>
-
-                {/* Quick Stats Row */}
-                <motion.div
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.6 }}
-                    className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6"
-                >
-                    {/* Average Time to Hire */}
-                    <div className="bg-primary rounded-2xl p-6 text-white">
-                        <Clock size={32} weight="duotone" className="mb-4 opacity-80" />
-                        <p className="text-3xl font-bold">{analytics.avgTimeToHire} days</p>
-                        <p className="text-white/75 text-sm">Avg. Time to Hire</p>
-                    </div>
-
-                    {/* Profile Views */}
-                    <div className="bg-primary rounded-2xl p-6 text-white">
-                        <Eye size={32} weight="duotone" className="mb-4 opacity-80" />
-                        <p className="text-3xl font-bold">{analytics.profileViews}</p>
-                        <p className="text-white/70 text-sm">Company Profile Views</p>
-                    </div>
-
-                    {/* Conversion Rate */}
-                    <div className="bg-status-positive rounded-2xl p-6 text-white">
-                        <TrendUp size={32} weight="duotone" className="mb-4 opacity-80" />
-                        <p className="text-3xl font-bold">
-                            {analytics.totalApplications > 0
-                                ? ((analytics.hired / analytics.totalApplications) * 100).toFixed(1)
-                                : 0}%
-                        </p>
-                        <p className="text-white/75 text-sm">Hire Rate</p>
-                    </div>
-
-                    {/* Rejected */}
-                    <div className="bg-slate-800 rounded-2xl p-6 text-white">
-                        <XCircle size={32} weight="duotone" className="mb-4 opacity-80" />
-                        <p className="text-3xl font-bold">{analytics.rejected}</p>
-                        <p className="text-slate-300 text-sm">Rejected Applications</p>
-                    </div>
-                </motion.div>
-            </div>
+      <div className="min-h-screen bg-slate-50 px-4 sm:px-6 py-6">
+        <div className="max-w-6xl mx-auto">
+          <DashboardSkeleton />
         </div>
+      </div>
     );
+  }
+
+  if (!stats) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center px-4">
+        <div className="text-center">
+          <ChartBar size={32} className="text-slate-400 mx-auto mb-2" />
+          <h2 className="text-lg font-semibold text-slate-900">No analytics yet</h2>
+          <p className="text-sm text-slate-600 mt-1">Complete your company profile and post a job to see results here.</p>
+        </div>
+      </div>
+    );
+  }
+
+  const rangeLabel = RANGES.find((r) => r.value === range)!.label;
+
+  const kpis = [
+    {
+      label: `Applications, last ${rangeLabel}`,
+      value: stats.inRange,
+      foot:
+        stats.change === null ? (
+          <span className="text-slate-500">No data for the period before</span>
+        ) : (
+          <span className={`inline-flex items-center gap-1 ${stats.change >= 0 ? "text-emerald-700" : "text-red-600"}`}>
+            {stats.change >= 0 ? <ArrowUp size={12} weight="bold" /> : <ArrowDown size={12} weight="bold" />}
+            {Math.abs(stats.change)}% vs previous {rangeLabel}
+          </span>
+        ),
+    },
+    {
+      label: "Waiting for review",
+      value: stats.waiting,
+      foot: stats.waiting ? (
+        <Link to="/company/applicants" className="text-primary font-medium hover:underline">
+          Review now →
+        </Link>
+      ) : (
+        <span className="text-slate-500">You're all caught up</span>
+      ),
+    },
+    {
+      label: "Reached interview",
+      value: `${stats.interviewRate}%`,
+      foot: <span className="text-slate-500">of all {stats.total} applicants</span>,
+    },
+    {
+      label: "Hired",
+      value: stats.hired,
+      foot: (
+        <span className="text-slate-500">
+          {stats.activeJobs} live job{stats.activeJobs === 1 ? "" : "s"} of {stats.totalJobs}
+        </span>
+      ),
+    },
+  ];
+
+  return (
+    <div className="min-h-screen bg-slate-50 pb-12">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6">
+        {/* Header */}
+        <header className="flex flex-wrap items-end justify-between gap-3 mb-5">
+          <div>
+            <h1 className="text-2xl font-semibold text-slate-900">Analytics</h1>
+            <p className="text-sm text-slate-600 mt-1">How your jobs and hiring pipeline are doing.</p>
+          </div>
+          <div className="inline-flex rounded-lg border border-slate-300 bg-white p-0.5 shadow-sm" role="group" aria-label="Date range">
+            {RANGES.map((r) => (
+              <button
+                key={r.value}
+                onClick={() => setRange(r.value)}
+                aria-pressed={range === r.value}
+                className={`h-8 px-3 rounded-md text-sm transition-colors ${
+                  range === r.value ? "bg-primary text-white font-medium" : "text-slate-700 hover:bg-slate-100"
+                }`}
+              >
+                {r.label}
+              </button>
+            ))}
+          </div>
+        </header>
+
+        {/* KPIs */}
+        <section className={`${card} grid grid-cols-2 lg:grid-cols-4 mb-6`}>
+          {kpis.map((k, i) => (
+            <div
+              key={k.label}
+              className={`px-5 py-4 border-slate-200 ${i % 2 === 1 ? "border-l" : ""} ${i >= 2 ? "border-t lg:border-t-0" : ""} ${
+                i === 2 ? "lg:border-l" : ""
+              }`}
+            >
+              <p className="text-sm text-slate-600">{k.label}</p>
+              <p className="mt-1 text-3xl font-semibold text-slate-900 tabular-nums">{k.value}</p>
+              <p className="mt-1 text-sm">{k.foot}</p>
+            </div>
+          ))}
+        </section>
+
+        {/* Row 1: trend + pipeline donut */}
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-6 mb-6">
+          <ChartCard
+            title="Applications over time"
+            note={range === "1y" ? "Per month" : range === "90d" ? "Per week" : "Per day"}
+          >
+            {stats.inRange === 0 ? (
+              <EmptyChart text={`No applications in the last ${rangeLabel}.`} height={280} />
+            ) : (
+              <ResponsiveContainer width="100%" height={280}>
+                <AreaChart data={stats.series} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
+                  <defs>
+                    <linearGradient id="appsFill" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor={C.blue} stopOpacity={0.22} />
+                      <stop offset="100%" stopColor={C.blue} stopOpacity={0} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid stroke={C.grid} vertical={false} />
+                  <XAxis dataKey="label" stroke={C.axis} fontSize={12} tickLine={false} axisLine={false} minTickGap={20} dy={6} />
+                  <YAxis stroke={C.axis} fontSize={12} tickLine={false} axisLine={false} allowDecimals={false} />
+                  <Tooltip
+                    cursor={{ stroke: "#94A3B8", strokeDasharray: "4 4" }}
+                    contentStyle={tooltipStyle}
+                    formatter={(v: any) => [v, "Applications"]}
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="count"
+                    stroke={C.blue}
+                    strokeWidth={2.5}
+                    fill="url(#appsFill)"
+                    activeDot={{ r: 5, strokeWidth: 2, stroke: "#fff", fill: C.blue }}
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            )}
+          </ChartCard>
+
+          <ChartCard title="Pipeline" note="All time">
+            {stats.total === 0 ? (
+              <EmptyChart text="No applicants yet." height={280} />
+            ) : (
+              <>
+                <div className="relative h-[170px]">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie
+                        data={stats.pie}
+                        dataKey="value"
+                        nameKey="name"
+                        innerRadius={56}
+                        outerRadius={80}
+                        paddingAngle={stats.pie.length > 1 ? 2 : 0}
+                        stroke="none"
+                        startAngle={90}
+                        endAngle={-270}
+                      >
+                        {stats.pie.map((p) => (
+                          <Cell key={p.name} fill={p.hex} />
+                        ))}
+                      </Pie>
+                      <Tooltip contentStyle={tooltipStyle} />
+                    </PieChart>
+                  </ResponsiveContainer>
+                  <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                    <span className="text-2xl font-semibold text-slate-900 tabular-nums">{stats.total}</span>
+                    <span className="text-xs text-slate-500">applicants</span>
+                  </div>
+                </div>
+                <ul className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2">
+                  {PIPELINE.map((p) => {
+                    const n = stats.byStatus[p.key] || 0;
+                    return (
+                      <li key={p.key} className="flex items-center justify-between text-sm">
+                        <span className="flex items-center gap-2 text-slate-700 min-w-0">
+                          <span className="w-2.5 h-2.5 rounded-sm flex-shrink-0" style={{ background: p.hex }} />
+                          <span className="truncate">{p.label}</span>
+                        </span>
+                        <span className={`tabular-nums ${n ? "font-medium text-slate-900" : "text-slate-400"}`}>{n}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </>
+            )}
+          </ChartCard>
+        </div>
+
+        {/* Row 2: jobs comparison + monthly */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+          <ChartCard
+            title="Top jobs"
+            legend={[
+              { label: "Views", color: C.blueLight },
+              { label: "Applicants", color: C.blue },
+            ]}
+          >
+            {stats.topJobs.length === 0 ? (
+              <EmptyChart text="Post a job to compare results." />
+            ) : (
+              <ResponsiveContainer width="100%" height={Math.max(200, stats.topJobs.length * 52)}>
+                <BarChart data={stats.topJobs} layout="vertical" margin={{ top: 0, right: 8, left: 0, bottom: 0 }} barGap={3}>
+                  <CartesianGrid stroke={C.grid} horizontal={false} />
+                  <XAxis type="number" stroke={C.axis} fontSize={12} tickLine={false} axisLine={false} allowDecimals={false} />
+                  <YAxis
+                    type="category"
+                    dataKey="name"
+                    width={130}
+                    stroke={C.axis}
+                    fontSize={12}
+                    tickLine={false}
+                    axisLine={false}
+                    tick={{ fill: "#334155" }}
+                  />
+                  <Tooltip cursor={{ fill: "#F1F5F9" }} contentStyle={tooltipStyle} />
+                  <Bar dataKey="Views" fill={C.blueLight} radius={[0, 4, 4, 0]} barSize={12} />
+                  <Bar dataKey="Applicants" fill={C.blue} radius={[0, 4, 4, 0]} barSize={12} />
+                </BarChart>
+              </ResponsiveContainer>
+            )}
+          </ChartCard>
+
+          <ChartCard
+            title="Last 6 months"
+            legend={[
+              { label: "Applications", color: C.blue },
+              { label: "Hires", color: C.green },
+            ]}
+          >
+            {stats.monthly.every((m) => !m.applications && !m.hires) ? (
+              <EmptyChart text="No activity in the last 6 months." />
+            ) : (
+              <ResponsiveContainer width="100%" height={Math.max(200, stats.topJobs.length * 52)}>
+                <BarChart data={stats.monthly} margin={{ top: 8, right: 8, left: -18, bottom: 0 }} barGap={4}>
+                  <CartesianGrid stroke={C.grid} vertical={false} />
+                  <XAxis dataKey="month" stroke={C.axis} fontSize={12} tickLine={false} axisLine={false} dy={6} />
+                  <YAxis stroke={C.axis} fontSize={12} tickLine={false} axisLine={false} allowDecimals={false} />
+                  <Tooltip cursor={{ fill: "#F1F5F9" }} contentStyle={tooltipStyle} />
+                  <Bar dataKey="applications" name="Applications" fill={C.blue} radius={[4, 4, 0, 0]} maxBarSize={22} />
+                  <Bar dataKey="hires" name="Hires" fill={C.green} radius={[4, 4, 0, 0]} maxBarSize={22} />
+                </BarChart>
+              </ResponsiveContainer>
+            )}
+          </ChartCard>
+        </div>
+
+        {/* Jobs table */}
+        <section className={card}>
+          <div className="flex items-baseline justify-between gap-3 px-5 pt-5 pb-3">
+            <h2 className="text-base font-semibold text-slate-900">Jobs</h2>
+            <span className="text-sm text-slate-500">Most applicants first</span>
+          </div>
+          {stats.jobRows.length === 0 ? (
+            <p className="px-5 pb-6 text-sm text-slate-500">
+              No jobs yet.{" "}
+              <Link to="/company/jobs/create" className="text-primary font-medium hover:underline">
+                Post your first job
+              </Link>
+            </p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-y border-slate-200 bg-slate-50 text-left text-slate-600">
+                    <th className="font-medium px-5 py-2.5">Job</th>
+                    <th className="font-medium px-3 py-2.5">Status</th>
+                    <th className="font-medium px-3 py-2.5 text-right">Views</th>
+                    <th className="font-medium px-3 py-2.5 text-right">Applicants</th>
+                    <th className="font-medium px-3 py-2.5 text-right">Conversion</th>
+                    <th className="px-5 py-2.5" />
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200">
+                  {stats.jobRows.map((j) => {
+                    const st = JOB_STATUS[j.status] ?? { label: j.status, dot: "bg-slate-300" };
+                    return (
+                      <tr key={j.id} className="hover:bg-slate-50">
+                        <td className="px-5 py-3 max-w-[18rem]">
+                          <Link to={`/company/jobs/${j.id}`} className="font-medium text-slate-900 hover:text-primary truncate block">
+                            {j.title}
+                          </Link>
+                        </td>
+                        <td className="px-3 py-3 whitespace-nowrap">
+                          <span className="inline-flex items-center gap-1.5 text-slate-700">
+                            <span className={`w-2 h-2 rounded-full ${st.dot}`} />
+                            {st.label}
+                          </span>
+                        </td>
+                        <td className="px-3 py-3 text-right tabular-nums text-slate-700">{j.views}</td>
+                        <td className="px-3 py-3 text-right tabular-nums font-medium text-slate-900">{j.applicants}</td>
+                        <td className="px-3 py-3 text-right tabular-nums text-slate-700">
+                          {j.conversion === null ? "—" : `${j.conversion}%`}
+                        </td>
+                        <td className="px-5 py-3 text-right">
+                          <Link
+                            to={`/company/applicants?job=${j.id}`}
+                            className="inline-flex items-center gap-0.5 text-primary font-medium hover:underline whitespace-nowrap"
+                          >
+                            Applicants <CaretRight size={12} weight="bold" />
+                          </Link>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      </div>
+    </div>
+  );
 };
 
 export default CompanyAnalyticsPage;
