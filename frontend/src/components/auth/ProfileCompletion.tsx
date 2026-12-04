@@ -86,7 +86,7 @@ export default function ProfileCompletion() {
         {/* Header with TalentBrains Logo */}
         <div className="text-center mb-8">
           <motion.div
-            className="w-16 h-16 bg-blue-600 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg shadow-blue-200"
+            className="w-16 h-16 bg-blue-600 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg"
             animate={{
               scale: [1, 1.05, 1],
               opacity: [1, 0.9, 1]

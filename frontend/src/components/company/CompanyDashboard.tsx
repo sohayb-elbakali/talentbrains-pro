@@ -46,7 +46,7 @@ const CompanyDashboard = () => {
   // Show skeleton ONLY on initial load (no cached data)
   if (isInitialLoading || !companyId) {
     return (
-      <div className="min-h-screen bg-[#F8FAFC] pb-20">
+      <div className="min-h-screen bg-slate-50 pb-20">
         <div className="max-w-7xl mx-auto px-6 py-8">
           <DashboardSkeleton />
         </div>
@@ -60,7 +60,7 @@ const CompanyDashboard = () => {
       (dashboardError as any)?.message?.includes('fetch');
 
     return (
-      <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-8">
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-8">
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-8 text-center max-w-md">
           <div className="w-16 h-16 bg-status-caution-tint rounded-full flex items-center justify-center mx-auto mb-4">
             <WifiOff size={32} className="text-status-caution" />
@@ -92,7 +92,7 @@ const CompanyDashboard = () => {
   }
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] pb-20">
+    <div className="min-h-screen bg-slate-50 pb-20">
 
       {/* Header Section */}
       <div className="bg-white border-b border-slate-200">
@@ -123,7 +123,7 @@ const CompanyDashboard = () => {
 
             <Link
               to="/company/jobs/create"
-              className="px-6 py-3 bg-blue-600 text-white text-sm font-semibold rounded-xl hover:bg-blue-700 transition-all shadow-lg shadow-blue-200 hover:shadow-xl hover:shadow-blue-300 self-start md:self-auto flex items-center gap-2 group"
+              className="px-6 py-3 bg-blue-600 text-white text-sm font-semibold rounded-xl hover:bg-blue-700 transition-all shadow-lg hover:shadow-xl self-start md:self-auto flex items-center gap-2 group"
             >
               <Plus size={20} className="group-hover:rotate-90 transition-transform duration-300" />
               Post New Job
@@ -284,7 +284,7 @@ const CompanyDashboard = () => {
               </p>
               <Link
                 to="/company/jobs/create"
-                className="inline-flex items-center px-8 py-4 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-700 transition-all shadow-lg shadow-blue-200 hover:shadow-xl hover:shadow-blue-300 hover:-translate-y-0.5"
+                className="inline-flex items-center px-8 py-4 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-700 transition-all shadow-lg hover:shadow-xl hover:-translate-y-0.5"
               >
                 <Plus size={22} className="mr-2" />
                 Post Your First Job

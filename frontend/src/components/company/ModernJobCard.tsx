@@ -31,15 +31,8 @@ export default function ModernJobCard({
         return `$${(job.salary_min || job.salary_max)?.toLocaleString()}`;
     };
 
-    const getStatusColor = (status: string) => {
-        const colors: any = {
-            active: "bg-status-positive",
-            draft: "bg-status-caution",
-            closed: "bg-slate-500",
-            archived: "bg-status-critical",
-        };
-        return colors[status] || "bg-blue-500";
-    };
+    const getStatusColor = (status: string) =>
+        status === "active" ? "bg-primary" : "bg-slate-300";
 
     const getStatusLabel = (status: string) => {
         const labels: any = {
@@ -53,16 +46,17 @@ export default function ModernJobCard({
 
     return (
         <Link to={`/company/jobs/${job.id}`} className="block h-full group">
-            <div className="relative bg-white rounded-2xl border border-slate-200 overflow-hidden h-full flex flex-col hover:shadow-xl hover:shadow-primary/5 hover:border-primary/50 hover:-translate-y-1 transition-all duration-300 ease-out">
+            <div className="relative bg-white rounded-xl border border-slate-200 overflow-hidden h-full flex flex-col hover:border-slate-300 hover:shadow-sm transition-colors duration-150">
 
-                {/* Status Badge */}
-                <div className={`absolute top-3 right-3 px-2 py-0.5 ${getStatusColor(job.status)} text-white text-[10px] font-bold rounded z-10`}>
+                {/* Status */}
+                <div className="absolute top-4 right-4 inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 z-10">
+                    <span className={`w-1.5 h-1.5 rounded-full ${getStatusColor(job.status)}`} aria-hidden="true" />
                     {getStatusLabel(job.status)}
                 </div>
 
                 <div className="p-5 flex-1 flex flex-col">
                     {/* Header with Logo and Title */}
-                    <div className="flex items-start gap-3 mb-4 pr-12">
+                    <div className="flex items-start gap-3 mb-4 pr-16">
                         {showCompany && job.company_name && (
                             <div className="relative flex-shrink-0">
                                 <div className="w-11 h-11 rounded-lg border border-slate-200 overflow-hidden bg-slate-50">
@@ -75,7 +69,7 @@ export default function ModernJobCard({
                             </div>
                         )}
                         <div className="flex-1 min-w-0">
-                            <h3 className="font-bold text-slate-900 line-clamp-2 leading-tight mb-1">
+                            <h3 className="font-semibold text-slate-900 line-clamp-2 leading-snug mb-1">
                                 {job.title}
                             </h3>
                             {showCompany && job.company_name && (
@@ -104,8 +98,8 @@ export default function ModernJobCard({
                             </div>
                         )}
                         {formatSalary() && (
-                            <div className="flex items-center gap-2 text-sm font-semibold text-status-positive">
-                                <DollarSign className="h-4 w-4 text-status-positive flex-shrink-0" />
+                            <div className="flex items-center gap-2 text-sm font-medium text-slate-900 tabular-nums">
+                                <DollarSign className="h-4 w-4 text-slate-400 flex-shrink-0" />
                                 <span>{formatSalary()}</span>
                             </div>
                         )}
@@ -118,13 +112,13 @@ export default function ModernJobCard({
                                 {job.required_skills.slice(0, 3).map((skill: string, index: number) => (
                                     <span
                                         key={index}
-                                        className="inline-flex items-center px-2 py-0.5 bg-blue-50 text-blue-700 rounded text-xs font-medium"
+                                        className="inline-flex items-center px-2 py-0.5 bg-slate-100 text-slate-700 rounded-md text-xs font-medium"
                                     >
                                         {skill}
                                     </span>
                                 ))}
                                 {job.required_skills.length > 3 && (
-                                    <span className="inline-flex items-center px-2 py-0.5 bg-slate-100 text-slate-600 rounded text-xs font-medium">
+                                    <span className="inline-flex items-center px-2 py-0.5 text-slate-500 text-xs font-medium">
                                         +{job.required_skills.length - 3}
                                     </span>
                                 )}
@@ -163,9 +157,9 @@ export default function ModernJobCard({
                         )}
 
                         {/* View Button */}
-                        <button className="w-full py-2 bg-blue-600 text-white rounded-xl font-medium text-sm hover:bg-blue-700 transition-colors">
-                            View Details
-                        </button>
+                        <span className="flex items-center justify-center w-full h-9 rounded-lg border border-slate-200 text-sm font-medium text-slate-700 group-hover:bg-slate-50 transition-colors">
+                            View details
+                        </span>
                     </div>
                 </div>
             </div>

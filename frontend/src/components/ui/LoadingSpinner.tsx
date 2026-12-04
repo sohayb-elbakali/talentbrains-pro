@@ -43,7 +43,7 @@ const LoadingSpinner: React.FC<LoadingSpinnerProps> = ({
             delay: i * 0.15,
             ease: 'easeInOut',
           }}
-          className={`rounded-full bg-blue-500 ${size === 'sm' ? 'w-1.5 h-1.5' : size === 'md' ? 'w-2 h-2' : 'w-3 h-3'
+          className={`rounded-full bg-primary ${size === 'sm' ? 'w-1.5 h-1.5' : size === 'md' ? 'w-2 h-2' : 'w-3 h-3'
             }`}
         />
       ))}
@@ -58,7 +58,7 @@ const LoadingSpinner: React.FC<LoadingSpinnerProps> = ({
         transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
         className="absolute inset-0 rounded-full"
         style={{
-          background: 'conic-gradient(from 0deg, transparent, #3b82f6, transparent)',
+          background: 'conic-gradient(from 0deg, transparent, hsl(var(--primary)), transparent)',
           WebkitMask: 'radial-gradient(farthest-side, transparent calc(100% - 3px), white calc(100% - 3px))',
           mask: 'radial-gradient(farthest-side, transparent calc(100% - 3px), white calc(100% - 3px))',
         }}
@@ -71,7 +71,7 @@ const LoadingSpinner: React.FC<LoadingSpinnerProps> = ({
     <motion.div
       animate={{ rotate: 360 }}
       transition={{ duration: 0.8, repeat: Infinity, ease: 'linear' }}
-      className="text-blue-500"
+      className="text-primary"
     >
       <CircleNotch size={iconSize} weight="regular" />
     </motion.div>

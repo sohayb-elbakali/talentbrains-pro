@@ -13,20 +13,17 @@ import { useAuth, useUserData } from '../../hooks/useAuth';
 import { db } from '../../lib/supabase/index';
 import { DashboardSkeleton } from '../../components/ui/Skeleton';
 
-// Premium color palette
+// Chart palette: one blue in light-to-dark steps plus slate.
+// Categories are told apart by lightness, not by extra hues.
 const COLORS = {
-    primary: '#3B82F6',
-    primaryLight: '#93C5FD',
-    success: '#10B981',
-    warning: '#F59E0B',
-    danger: '#EF4444',
-    purple: '#8B5CF6',
-    pink: '#EC4899',
-    cyan: '#06B6D4',
-    slate: '#64748B',
+    primary: '#2563EB',      // blue-600
+    primaryLight: '#93C5FD', // blue-300
+    secondary: '#94A3B8',    // slate-400
+    grid: '#E2E8F0',         // slate-200
+    axis: '#94A3B8',         // slate-400
 };
 
-const PIE_COLORS = [COLORS.primary, COLORS.success, COLORS.warning, COLORS.danger, COLORS.purple, COLORS.pink];
+const PIE_COLORS = ['#1E40AF', '#2563EB', '#60A5FA', '#BFDBFE', '#64748B', '#CBD5E1'];
 
 interface AnalyticsData {
     totalJobs: number;
@@ -510,9 +507,9 @@ const CompanyAnalyticsPage = () => {
                                 <Line
                                     type="monotone"
                                     dataKey="hires"
-                                    stroke={COLORS.success}
+                                    stroke={COLORS.secondary}
                                     strokeWidth={3}
-                                    dot={{ fill: COLORS.success, strokeWidth: 2, r: 4 }}
+                                    dot={{ fill: COLORS.secondary, strokeWidth: 2, r: 4 }}
                                     name="Hires"
                                 />
                             </LineChart>

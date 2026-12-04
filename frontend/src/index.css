@@ -3,139 +3,132 @@
 @tailwind utilities;
 
 @layer base {
+  /* =================================================================
+     TalentBrains design tokens — three colors, nothing else.
+
+       1. Ink / slate  -> text, borders, surfaces (the 95%)
+       2. Blue         -> the single accent: actions, links, focus,
+                          selection, "good" states
+       3. Red          -> errors and destructive actions only
+
+     Every status maps onto those three:
+       info / positive -> blue      caution -> ink
+       critical        -> red       neutral -> slate
+     If you are reaching for a fourth hue, use weight, size or
+     spacing instead.
+     ================================================================= */
   :root {
-    /* Classic, restrained color palette */
     --background: 0 0% 100%;
-    --foreground: 215 25% 15%;
+    --foreground: 222 47% 11%;            /* slate-900 */
 
-    /* Neutral surfaces: white / slate-50 */
     --card: 0 0% 100%;
-    --card-foreground: 215 25% 15%;
-
+    --card-foreground: 222 47% 11%;
     --popover: 0 0% 100%;
-    --popover-foreground: 215 25% 15%;
+    --popover-foreground: 222 47% 11%;
 
-    /* Primary: Blue (#0a66c2 - LinkedIn Blue) */
-    --primary: 210 90% 40%;
+    /* Accent: blue-600 — identical to Tailwind's blue-600 so
+       `bg-primary` and `bg-blue-600` are the same color. */
+    --primary: 221 83% 53%;
     --primary-foreground: 0 0% 100%;
 
-    /* Secondary: Orange (rare, for highlights only) */
-    --secondary: 24 95% 53%;
-    --secondary-foreground: 0 0% 100%;
+    /* Secondary is a neutral surface, not a second hue */
+    --secondary: 210 40% 96%;             /* slate-100 */
+    --secondary-foreground: 222 47% 11%;
 
-    /* Muted: slate-50 */
-    --muted: 210 40% 98%;
-    --muted-foreground: 215 16% 47%;
+    --muted: 210 40% 98%;                 /* slate-50 */
+    --muted-foreground: 215 16% 47%;      /* slate-500 */
 
-    /* Accent: slate-50 */
-    --accent: 210 40% 98%;
-    --accent-foreground: 215 25% 15%;
+    --accent: 210 40% 96%;
+    --accent-foreground: 222 47% 11%;
 
-    /* Semantic: red for destructive */
-    --destructive: 0 72% 51%;
+    --destructive: 0 72% 51%;             /* red-600 */
     --destructive-foreground: 0 0% 100%;
 
-    /* Borders: slate-200 */
-    --border: 214 32% 91%;
+    --border: 214 32% 91%;                /* slate-200 */
     --input: 214 32% 91%;
-    --ring: 210 90% 40%;
+    --ring: 221 83% 53%;
 
-    --radius: 1rem;
+    --radius: 0.5rem;
 
-    /* --- Type system -------------------------------------------------
-       Archivo carries headings and titles (tight, confident, editorial).
-       Geist carries running UI text. Geist Mono carries every numeral
-       and timestamp — the detail that makes the product read as designed.
-       ------------------------------------------------------------------ */
-    --font-display: "Archivo", "Helvetica Neue", Helvetica, sans-serif;
+    /* One typeface. Hierarchy comes from size and weight. */
+    --font-display: "Geist", "Segoe UI", system-ui, sans-serif;
     --font-sans: "Geist", "Segoe UI", system-ui, sans-serif;
     --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
 
-    /* --- Status scale -------------------------------------------------
-       Three hues and slate. That is the whole system.
-         blue   -> brand, informational, in-progress
-         green  -> positive, complete, available
-         orange -> needs attention; the deeper burnt step is the failure
-                   state, so warnings and errors stay in one warm family
-                   instead of adding a fourth hue to the product.
-       Color never outlines a surface and never paints an edge; it is
-       carried by a glyph, a chip, or a dot, and nothing else.
-       ------------------------------------------------------------------ */
-    --status-info: 210 90% 40%;
-    --status-info-tint: 207 92% 96%;
-    --status-positive: 158 78% 29%;
-    --status-positive-tint: 156 64% 95%;
-    --status-caution: 32 94% 44%;
-    --status-caution-tint: 38 96% 95%;
-    --status-critical: 14 84% 45%;
-    --status-critical-tint: 18 92% 95%;
+    /* Status scale, collapsed onto the three colors */
+    --status-info: 221 83% 53%;
+    --status-info-tint: 214 100% 97%;      /* blue-50 */
+    --status-positive: 221 83% 53%;
+    --status-positive-tint: 214 100% 97%;
+    --status-caution: 222 47% 11%;
+    --status-caution-tint: 210 40% 96%;
+    --status-critical: 0 72% 51%;
+    --status-critical-tint: 0 86% 97%;     /* red-50 */
     --status-neutral: 215 16% 47%;
-    --status-neutral-tint: 210 36% 96%;
+    --status-neutral-tint: 210 40% 96%;
 
-    /* Shadows are tinted toward the brand blue — pure black reads cheap */
-    --shadow-color: 215 45% 22%;
+    /* Neutral shadows — soft and grey, never tinted */
+    --shadow-color: 222 47% 11%;
 
-    /* Sidebar */
-    --sidebar-background: 210 40% 98%;
-    --sidebar-foreground: 215 25% 27%;
-    --sidebar-primary: 210 90% 40%;
+    --sidebar-background: 0 0% 100%;
+    --sidebar-foreground: 215 19% 35%;
+    --sidebar-primary: 221 83% 53%;
     --sidebar-primary-foreground: 0 0% 100%;
     --sidebar-accent: 210 40% 96%;
-    --sidebar-accent-foreground: 215 25% 15%;
+    --sidebar-accent-foreground: 222 47% 11%;
     --sidebar-border: 214 32% 91%;
-    --sidebar-ring: 210 90% 40%;
+    --sidebar-ring: 221 83% 53%;
   }
 
   .dark {
-    --background: 215 25% 9%;
+    --background: 222 47% 7%;
     --foreground: 210 40% 98%;
 
-    --card: 215 25% 12%;
+    --card: 222 47% 10%;
     --card-foreground: 210 40% 98%;
-
-    --popover: 215 25% 12%;
+    --popover: 222 47% 10%;
     --popover-foreground: 210 40% 98%;
 
-    --primary: 210 90% 50%;
+    --primary: 217 91% 60%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 24 95% 53%;
-    --secondary-foreground: 0 0% 100%;
+    --secondary: 217 33% 17%;
+    --secondary-foreground: 210 40% 98%;
 
-    --muted: 215 25% 17%;
+    --muted: 217 33% 14%;
     --muted-foreground: 215 20% 65%;
 
-    --accent: 215 25% 17%;
+    --accent: 217 33% 17%;
     --accent-foreground: 210 40% 98%;
 
-    --destructive: 0 62% 31%;
-    --destructive-foreground: 210 40% 98%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 100%;
 
-    --border: 215 25% 17%;
-    --input: 215 25% 17%;
-    --ring: 210 90% 50%;
+    --border: 217 33% 17%;
+    --input: 217 33% 17%;
+    --ring: 217 91% 60%;
 
-    --status-info: 210 92% 62%;
-    --status-info-tint: 212 60% 17%;
-    --status-positive: 158 62% 48%;
-    --status-positive-tint: 160 45% 14%;
-    --status-caution: 36 92% 56%;
-    --status-caution-tint: 32 50% 15%;
-    --status-critical: 16 88% 58%;
-    --status-critical-tint: 16 48% 16%;
+    --status-info: 217 91% 60%;
+    --status-info-tint: 217 50% 16%;
+    --status-positive: 217 91% 60%;
+    --status-positive-tint: 217 50% 16%;
+    --status-caution: 210 40% 98%;
+    --status-caution-tint: 217 33% 17%;
+    --status-critical: 0 84% 60%;
+    --status-critical-tint: 0 45% 15%;
     --status-neutral: 215 20% 65%;
-    --status-neutral-tint: 215 25% 18%;
+    --status-neutral-tint: 217 33% 17%;
 
-    --shadow-color: 215 70% 2%;
+    --shadow-color: 222 70% 2%;
 
-    --sidebar-background: 215 25% 10%;
+    --sidebar-background: 222 47% 9%;
     --sidebar-foreground: 210 40% 96%;
-    --sidebar-primary: 210 90% 50%;
+    --sidebar-primary: 217 91% 60%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 215 25% 16%;
+    --sidebar-accent: 217 33% 17%;
     --sidebar-accent-foreground: 210 40% 96%;
-    --sidebar-border: 215 25% 16%;
-    --sidebar-ring: 210 90% 50%;
+    --sidebar-border: 217 33% 17%;
+    --sidebar-ring: 217 91% 60%;
   }
 }
 
@@ -159,9 +152,20 @@
 
   /* Headings take the display face at tight tracking */
   h1, h2, h3, h4, h5, h6 {
-    font-family: var(--font-display);
-    letter-spacing: -0.022em;
+    font-family: var(--font-sans);
+    letter-spacing: -0.02em;
     font-weight: 600;
+    color: hsl(var(--foreground));
+  }
+
+  /* One consistent, visible focus style for keyboard users */
+  :focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: hsl(var(--primary) / 0.15);
   }
 
   /* Tabular numerals wherever figures are compared down a column */
@@ -175,19 +179,19 @@
    ============================================== */
 @layer components {
   .btn {
-    @apply px-4 py-2 rounded-lg font-medium transition-colors cursor-pointer border-0 inline-flex items-center justify-center gap-2;
+    @apply h-10 px-4 text-sm rounded-lg font-medium transition-colors cursor-pointer border-0 inline-flex items-center justify-center gap-2;
   }
 
   .btn-primary {
-    @apply bg-primary text-white hover:bg-blue-700;
+    @apply bg-primary text-primary-foreground hover:bg-primary/90;
   }
 
   .btn-secondary {
-    @apply bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200;
+    @apply bg-white text-slate-700 hover:bg-slate-50 border border-slate-200;
   }
 
   .btn-success {
-    @apply bg-green-600 text-white hover:bg-green-700;
+    @apply bg-primary text-primary-foreground hover:bg-primary/90;
   }
 
   .btn-danger {
@@ -209,11 +213,11 @@
    ============================================== */
 @layer components {
   .card {
-    @apply bg-white rounded-2xl border border-slate-200 shadow-sm;
+    @apply bg-white rounded-xl border border-slate-200;
   }
 
   .card-hover {
-    @apply hover:shadow-md hover:border-primary transition-all duration-200;
+    @apply hover:border-slate-300 hover:shadow-sm transition-colors duration-150;
   }
 }
 
@@ -237,7 +241,7 @@
   gap: 11px !important;
   align-items: flex-start !important;
   padding: 14px 15px !important;
-  border-radius: 14px !important;
+  border-radius: 10px !important;
   border: 1px solid hsl(var(--border)) !important;
   background: hsl(var(--card)) !important;
   color: hsl(var(--foreground)) !important;
@@ -247,13 +251,12 @@
     0 16px 32px -12px hsl(var(--shadow-color) / 0.14) !important;
 }
 
-/* --- Three hues plus slate. Nothing else. --- */
+/* --- Glyph colors follow the three-color status scale --- */
 [data-sonner-toast][data-type="success"] {
   --toast-glyph: hsl(var(--status-positive));
 }
 
-[data-sonner-toast][data-type="warning"],
-[data-sonner-toast][data-type="error"] {
+[data-sonner-toast][data-type="warning"] {
   --toast-glyph: hsl(var(--status-caution));
 }
 
@@ -558,7 +561,7 @@
   /* Flat tint, no outline. An inset ring around a small icon is the
      single most common way an interface starts to look assembled. */
   .glyph-tile {
-    @apply inline-flex items-center justify-center rounded-[9px];
+    @apply inline-flex items-center justify-center rounded-lg;
     color: var(--s, hsl(var(--status-neutral)));
     background: var(--s-tint, hsl(var(--status-neutral-tint)));
   }
@@ -572,27 +575,28 @@
 
   /* Numerals and timestamps */
   .num {
-    font-family: var(--font-mono);
+    font-family: var(--font-sans);
     font-variant-numeric: tabular-nums;
-    letter-spacing: -0.03em;
+    letter-spacing: -0.01em;
   }
 
   .meta {
-    font-family: var(--font-mono);
-    @apply text-[11px] uppercase;
-    letter-spacing: 0.02em;
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    @apply text-xs font-medium uppercase;
+    letter-spacing: 0.04em;
     color: hsl(var(--muted-foreground));
   }
 
   .display {
-    font-family: var(--font-display);
-    letter-spacing: -0.022em;
+    font-family: var(--font-sans);
+    letter-spacing: -0.02em;
   }
 }
 
 /* ==============================================
    ELEVATION
-   Layered, blue-tinted. One scale, three steps.
+   Neutral, soft. One scale, three steps.
    ============================================== */
 @layer utilities {
   .elev-1 {

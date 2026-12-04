@@ -266,7 +266,7 @@ export const SignInCard = () => {
                                 transition={{ delay: 0.6, duration: 0.5 }}
                                 className="mb-6"
                             >
-                                <div className="h-12 w-12 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-blue-200">
+                                <div className="h-12 w-12 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-lg">
                                     <ArrowRight className="text-white h-6 w-6" />
                                 </div>
                             </motion.div>
@@ -389,7 +389,7 @@ export const SignInCard = () => {
                                     type="submit"
                                     className={cn(
                                         "w-full bg-gradient-to-r relative overflow-hidden from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 text-white py-2 rounded-lg transition-all duration-300",
-                                        isHovered ? "shadow-lg shadow-blue-200" : ""
+                                        isHovered ? "shadow-lg" : ""
                                     )}
                                     onClick={(e) => {
                                         e.preventDefault();

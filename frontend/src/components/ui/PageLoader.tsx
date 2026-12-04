@@ -91,7 +91,7 @@ const PageLoader: React.FC<PageLoaderProps> = ({
             <div className="absolute inset-0 bg-blue-500/20 rounded-2xl blur-xl scale-150" />
 
             {/* Icon container */}
-            <div className="relative w-16 h-16 bg-primary rounded-2xl shadow-xl shadow-blue-500/30 flex items-center justify-center">
+            <div className="relative w-16 h-16 bg-primary rounded-2xl shadow-xl flex items-center justify-center">
               <Sparkles className="w-8 h-8 text-white" />
             </div>
           </motion.div>

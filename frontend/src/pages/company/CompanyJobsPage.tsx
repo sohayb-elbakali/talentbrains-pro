@@ -1,4 +1,3 @@
-import { motion } from 'framer-motion';
 import { PencilSimple, Plus, Trash, Briefcase, MapPin, Calendar, CurrencyDollar, Users, WifiX, ArrowClockwise } from '@phosphor-icons/react';
 import React, { useState } from 'react';
 import { notify } from "../../utils/notify";
@@ -9,7 +8,6 @@ import { useNetworkStatus } from "../../hooks/useNetworkResilience";
 import { db } from "../../lib/supabase/index";
 import { useRealtimeQuery } from "../../hooks/useRealtimeQuery";
 import ConfirmationModal from "../../components/ui/ConfirmationModal";
-import { JobCardSkeleton } from "../../components/ui/Skeleton";
 
 // Define the type for a job object
 interface Job {
@@ -24,6 +22,34 @@ interface Job {
   views_count?: number;
   applications_count?: number;
 }
+
+// Status reads as a small dot + plain label. Only "active" carries the accent.
+const STATUS: Record<string, { label: string; dot: string }> = {
+  active: { label: 'Active', dot: 'bg-primary' },
+  paused: { label: 'Paused', dot: 'bg-slate-400' },
+  draft: { label: 'Draft', dot: 'bg-slate-300' },
+  closed: { label: 'Closed', dot: 'bg-slate-300' },
+  archived: { label: 'Archived', dot: 'bg-slate-300' },
+};
+
+const compact = (n: number) =>
+  n >= 1000 ? `${Math.round(n / 1000)}k` : n.toLocaleString();
+
+const formatSalary = (min?: number, max?: number) => {
+  if (!min && !max) return null;
+  if (min && max && min !== max) return `${compact(min)} – ${compact(max)}`;
+  return compact((min || max) as number);
+};
+
+const formatDate = (iso: string) => {
+  const d = new Date(iso);
+  const sameYear = d.getFullYear() === new Date().getFullYear();
+  return d.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    ...(sameYear ? {} : { year: 'numeric' }),
+  });
+};
 
 const CompanyJobsPage: React.FC = () => {
   const { user } = useAuth();
@@ -125,22 +151,24 @@ const CompanyJobsPage: React.FC = () => {
 
   if (isInitialLoading) {
     return (
-      <div className="min-h-screen bg-white py-8">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          {/* Header Skeleton */}
-          <div className="mb-8">
-            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
-              <div className="space-y-3">
-                <div className="h-10 w-64 bg-slate-200 rounded-lg animate-pulse" />
-                <div className="h-5 w-80 bg-slate-100 rounded-lg animate-pulse" />
-              </div>
-              <div className="h-12 w-40 bg-slate-200 rounded-lg animate-pulse" />
+      <div className="min-h-screen bg-slate-50 py-10">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-end justify-between mb-8">
+            <div className="space-y-2">
+              <div className="h-7 w-48 bg-slate-200 rounded-md animate-pulse" />
+              <div className="h-4 w-64 bg-slate-100 rounded-md animate-pulse" />
             </div>
+            <div className="h-10 w-32 bg-slate-200 rounded-lg animate-pulse" />
           </div>
-          {/* Job Cards Skeleton */}
-          <div className="grid grid-cols-1 gap-6">
+          <div className="bg-white rounded-xl border border-slate-200 divide-y divide-slate-200">
             {[1, 2, 3].map((i) => (
-              <JobCardSkeleton key={i} />
+              <div key={i} className="px-6 py-5 flex items-center gap-6">
+                <div className="flex-1 space-y-2.5">
+                  <div className="h-5 w-56 bg-slate-200 rounded animate-pulse" />
+                  <div className="h-4 w-80 bg-slate-100 rounded animate-pulse" />
+                </div>
+                <div className="h-8 w-28 bg-slate-100 rounded-lg animate-pulse" />
+              </div>
             ))}
           </div>
         </div>
@@ -153,184 +181,152 @@ const CompanyJobsPage: React.FC = () => {
     const isNetworkError = !isOnline || (error as any)?.message?.includes('fetch');
 
     return (
-      <div className="min-h-[70vh] flex items-center justify-center bg-white">
+      <div className="min-h-[70vh] flex items-center justify-center bg-slate-50">
         <div className="text-center p-8 max-w-md">
-          <div className="w-16 h-16 bg-status-caution-tint rounded-full flex items-center justify-center mx-auto mb-4">
-            <WifiX size={32} className="text-status-caution" weight="duotone" />
+          <div className="w-12 h-12 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4">
+            <WifiX size={24} className="text-slate-500" />
           </div>
-          <h2 className="text-xl font-bold text-slate-900 mb-2">
-            {!isOnline ? "You're Offline" : 'Error Loading Jobs'}
+          <h2 className="text-lg font-semibold text-slate-900 mb-1">
+            {!isOnline ? "You're offline" : "Couldn't load your jobs"}
           </h2>
-          <p className="text-slate-500 mb-6">
+          <p className="text-sm text-slate-500 mb-6">
             {isNetworkError
-              ? 'Please check your internet connection and try again.'
-              : (error as any)?.message || 'An error occurred while fetching your jobs'}
+              ? 'Check your internet connection and try again.'
+              : (error as any)?.message || 'Something went wrong while fetching your jobs.'}
           </p>
           <button
             onClick={() => window.location.reload()}
             disabled={!isOnline}
-            className="inline-flex items-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white rounded-lg font-medium text-sm transition-colors"
+            className="inline-flex items-center gap-2 h-10 px-4 bg-primary hover:bg-primary/90 disabled:opacity-50 text-white rounded-lg font-medium text-sm transition-colors"
           >
-            <ArrowClockwise size={18} />
-            Try Again
+            <ArrowClockwise size={16} />
+            Try again
           </button>
         </div>
       </div>
     );
   }
 
+  const activeCount = jobs.filter((j: Job) => j.status === 'active').length;
+
   return (
-    <div className="min-h-screen bg-white py-8">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Header Section */}
-        <motion.div
-          initial={{ opacity: 0, y: -16 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="mb-8"
-        >
-          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
-            <div>
-              <h1 className="text-4xl font-bold text-slate-900 mb-2">
-                Your Job <span className="text-primary">Postings</span>
-              </h1>
-              <p className="text-slate-600 text-lg">
-                Manage your active and past job listings
-              </p>
+    <div className="min-h-screen bg-slate-50 py-10">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+        {/* Header */}
+        <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-8">
+          <div>
+            <h1 className="text-2xl font-semibold text-slate-900">Job postings</h1>
+            <p className="text-sm text-slate-500 mt-1">
+              {jobs.length === 0
+                ? 'Manage your open roles and the people applying to them.'
+                : `${jobs.length} ${jobs.length === 1 ? 'posting' : 'postings'} · ${activeCount} active`}
+            </p>
+          </div>
+          <Link
+            to="/company/jobs/create"
+            className="inline-flex items-center justify-center gap-2 h-10 px-4 bg-primary text-white rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors"
+          >
+            <Plus size={16} weight="bold" />
+            Post a job
+          </Link>
+        </div>
+
+        {jobs.length === 0 ? (
+          <div className="bg-white rounded-xl border border-slate-200 px-6 py-16 text-center">
+            <div className="w-12 h-12 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4">
+              <Briefcase size={22} className="text-slate-500" />
             </div>
+            <h2 className="text-base font-semibold text-slate-900 mb-1">No job postings yet</h2>
+            <p className="text-sm text-slate-500 mb-6 max-w-sm mx-auto">
+              Post your first role and matching candidates will start showing up here.
+            </p>
             <Link
               to="/company/jobs/create"
-              className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-primary text-white rounded-lg font-semibold hover:bg-blue-700 transition-colors"
+              className="inline-flex items-center gap-2 h-10 px-4 bg-primary text-white rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors"
             >
-              <Plus size={20} weight="regular" />
-              Post a New Job
+              <Plus size={16} weight="bold" />
+              Post a job
             </Link>
           </div>
-        </motion.div>
-
-        {/* Jobs Grid */}
-        {jobs.length === 0 ? (
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            className="bg-white rounded-2xl shadow-sm border border-slate-200 p-12"
-          >
-            <div className="text-center max-w-md mx-auto">
-              <div className="w-24 h-24 bg-slate-50 rounded-2xl flex items-center justify-center mx-auto mb-6 border border-slate-200">
-                <Briefcase size={48} weight="regular" className="text-slate-400" />
-              </div>
-              <h2 className="text-2xl font-bold text-slate-900 mb-3">
-                No Jobs Posted Yet
-              </h2>
-              <p className="text-slate-600 mb-6">
-                Start attracting top talent by posting your first job opening!
-              </p>
-              <Link
-                to="/company/jobs/create"
-                className="inline-flex items-center gap-2 px-6 py-3 bg-primary text-white rounded-lg font-semibold hover:bg-blue-700 transition-colors"
-              >
-                <Plus size={20} weight="regular" />
-                Create Your First Job
-              </Link>
-            </div>
-          </motion.div>
         ) : (
-          <div className="grid grid-cols-1 gap-6">
-            {jobs.map((job, index) => (
-              <motion.div
-                key={job.id}
-                initial={{ opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: index * 0.05 }}
-                className="bg-white rounded-2xl shadow-sm border border-slate-200 hover:shadow-xl hover:shadow-primary/5 hover:border-primary/50 hover:-translate-y-1 transition-all duration-300 ease-out overflow-hidden group"
-              >
-                {/* Status Bar */}
-                <div className={`h-1 ${job.status === 'active' ? 'bg-status-positive' :
-                  job.status === 'paused' ? 'bg-status-caution' :
-                    job.status === 'draft' ? 'bg-slate-400' :
-                      'bg-status-critical'
-                  }`}></div>
+          <ul className="bg-white rounded-xl border border-slate-200 divide-y divide-slate-200 overflow-hidden">
+            {jobs.map((job: Job) => {
+              const status = STATUS[job.status] ?? { label: job.status, dot: 'bg-slate-300' };
+              const salary = formatSalary(job.salary_min, job.salary_max);
 
-                <div className="p-6">
-                  <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-6">
-                    {/* Job Info */}
-                    <div
-                      className="flex-1 cursor-pointer"
-                      onClick={() => navigate(`/company/jobs/${job.id}`)}
+              return (
+                <li
+                  key={job.id}
+                  className="group relative flex flex-col sm:flex-row sm:items-center gap-4 px-6 py-5 hover:bg-slate-50 transition-colors"
+                >
+                  {/* Main info — the whole area links to the job */}
+                  <Link
+                    to={`/company/jobs/${job.id}`}
+                    className="flex-1 min-w-0 rounded-md focus-visible:outline-offset-4"
+                  >
+                    <div className="flex items-center gap-3 mb-1.5">
+                      <h3 className="text-base font-semibold text-slate-900 truncate">
+                        {job.title}
+                      </h3>
+                      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 flex-shrink-0">
+                        <span className={`w-1.5 h-1.5 rounded-full ${status.dot}`} aria-hidden="true" />
+                        {status.label}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-500">
+                      <span className="inline-flex items-center gap-1.5">
+                        <MapPin size={14} className="text-slate-400" />
+                        {job.location || 'Remote'}
+                      </span>
+                      <span className="inline-flex items-center gap-1.5 capitalize">
+                        <Briefcase size={14} className="text-slate-400" />
+                        {job.employment_type?.replace('_', ' ') || 'Full-time'}
+                      </span>
+                      {salary && (
+                        <span className="inline-flex items-center gap-1.5 tabular-nums">
+                          <CurrencyDollar size={14} className="text-slate-400" />
+                          {salary}
+                        </span>
+                      )}
+                      <span className="inline-flex items-center gap-1.5">
+                        <Calendar size={14} className="text-slate-400" />
+                        Posted {formatDate(job.created_at)}
+                      </span>
+                    </div>
+                  </Link>
+
+                  {/* Actions */}
+                  <div className="flex items-center gap-1 flex-shrink-0">
+                    <button
+                      onClick={() => navigate(`/company/applicants?job=${job.id}`)}
+                      className="inline-flex items-center gap-2 h-9 px-3 mr-2 rounded-lg border border-slate-200 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50 hover:border-slate-300 transition-colors"
                     >
-                      <div className="flex items-start gap-4 mb-4">
-                        <div className="flex-shrink-0">
-                          <div className="w-14 h-14 bg-slate-50 rounded-2xl flex items-center justify-center border border-slate-200">
-                            <Briefcase size={28} weight="regular" className="text-primary" />
-                          </div>
-                        </div>
-                        <div className="flex-1">
-                          <h3 className="text-2xl font-bold text-slate-900 mb-2 group-hover:text-primary transition-colors">
-                            {job.title}
-                          </h3>
-                          <div className="flex flex-wrap items-center gap-3 text-sm text-slate-600">
-                            <span className={`px-3 py-1 rounded-lg text-xs font-semibold ${job.status === 'active' ? 'bg-status-positive-tint text-status-positive border border-status-positive/25' :
-                              job.status === 'paused' ? 'bg-status-caution-tint text-status-caution border border-status-caution/25' :
-                                job.status === 'draft' ? 'bg-slate-100 text-slate-700 border border-slate-200' :
-                                  'bg-status-critical-tint text-status-critical border border-status-critical/25'
-                              }`}>
-                              {job.status}
-                            </span>
-                            <span className="flex items-center gap-1.5">
-                              <MapPin size={16} weight="regular" className="text-slate-400" />
-                              {job.location || "Remote"}
-                            </span>
-                            <span className="flex items-center gap-1.5">
-                              <Briefcase size={16} weight="regular" className="text-slate-400" />
-                              {job.employment_type?.replace("_", " ") || "Full-time"}
-                            </span>
-                            <span className="flex items-center gap-1.5">
-                              <Calendar size={16} weight="regular" className="text-slate-400" />
-                              {new Date(job.created_at).toLocaleDateString()}
-                            </span>
-                          </div>
-                          {(job.salary_min || job.salary_max) && (
-                            <div className="mt-3 flex items-center gap-2">
-                              <CurrencyDollar size={20} weight="regular" className="text-status-positive" />
-                              <span className="text-lg font-bold text-slate-900">
-                                ${job.salary_min?.toLocaleString() || '0'} - ${job.salary_max?.toLocaleString() || '0'}
-                              </span>
-                              <span className="text-sm text-slate-500">per year</span>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Actions */}
-                    <div className="flex flex-wrap lg:flex-col gap-3">
-                      <button
-                        onClick={() => navigate(`/company/applicants?job=${job.id}`)}
-                        className="flex items-center gap-2 px-4 py-2 bg-slate-100 text-slate-700 rounded-lg font-medium hover:bg-slate-200 transition-colors border border-slate-200"
-                      >
-                        <Users size={16} weight="regular" />
-                        <span>{job.applications_count || 0} Applicants</span>
-                      </button>
-                      <button
-                        onClick={() => navigate(`/company/jobs/${job.id}/edit`)}
-                        className="flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-lg font-medium hover:bg-blue-700 transition-colors"
-                      >
-                        <PencilSimple size={16} weight="regular" />
-                        Edit
-                      </button>
-                      <button
-                        onClick={() => openDeleteModal(job)}
-                        disabled={isDeleting}
-                        className="flex items-center gap-2 px-4 py-2 bg-white text-status-critical rounded-lg font-medium hover:bg-status-critical-tint transition-colors border border-status-critical/25 disabled:opacity-50 disabled:cursor-not-allowed"
-                      >
-                        <Trash size={16} weight="regular" />
-                        Delete
-                      </button>
-                    </div>
+                      <Users size={16} className="text-slate-400" />
+                      <span className="tabular-nums">{job.applications_count || 0}</span>
+                      <span>{job.applications_count === 1 ? 'applicant' : 'applicants'}</span>
+                    </button>
+                    <button
+                      onClick={() => navigate(`/company/jobs/${job.id}/edit`)}
+                      aria-label={`Edit ${job.title}`}
+                      title="Edit"
+                      className="inline-flex items-center justify-center w-9 h-9 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors"
+                    >
+                      <PencilSimple size={18} />
+                    </button>
+                    <button
+                      onClick={() => openDeleteModal(job)}
+                      disabled={isDeleting}
+                      aria-label={`Delete ${job.title}`}
+                      title="Delete"
+                      className="inline-flex items-center justify-center w-9 h-9 rounded-lg text-slate-500 hover:text-red-600 hover:bg-red-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      <Trash size={18} />
+                    </button>
                   </div>
-                </div>
-              </motion.div>
-            ))}
-          </div>
+                </li>
+              );
+            })}
+          </ul>
         )}
       </div>
 

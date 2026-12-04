@@ -296,7 +296,7 @@ export default function CompanyProfileCompletion() {
         {/* Header with TalentBrains Logo */}
         <div className="text-center mb-8">
           <motion.div
-            className="w-16 h-16 bg-blue-600 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg shadow-blue-200"
+            className="w-16 h-16 bg-blue-600 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg"
             animate={{
               scale: [1, 1.05, 1],
               opacity: [1, 0.9, 1]
@@ -319,11 +319,11 @@ export default function CompanyProfileCompletion() {
             <div key={step.id} className="flex items-center">
               <motion.div
                 animate={{
-                  backgroundColor: currentStep >= step.id ? '#2563eb' : '#fff',
-                  color: currentStep >= step.id ? '#fff' : '#94a3b8',
+                  backgroundColor: currentStep >= step.id ? 'hsl(var(--primary))' : '#fff',
+                  color: currentStep >= step.id ? '#fff' : 'hsl(var(--muted-foreground))',
                   scale: currentStep === step.id ? 1.1 : 1,
                 }}
-                className={`w-10 h-10 rounded-xl flex items-center justify-center border-2 transition-all cursor-pointer ${currentStep >= step.id ? 'border-blue-600 shadow-lg shadow-blue-200' : 'border-slate-200'
+                className={`w-10 h-10 rounded-xl flex items-center justify-center border-2 transition-all cursor-pointer ${currentStep >= step.id ? 'border-blue-600 shadow-lg' : 'border-slate-200'
                   }`}
                 onClick={() => currentStep > step.id && setCurrentStep(step.id)}
               >

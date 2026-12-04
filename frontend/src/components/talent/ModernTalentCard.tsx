@@ -123,7 +123,7 @@ export default function ModernTalentCard({
             {talent.remote_preference !== undefined && (
               <div className="flex items-center gap-2 text-sm text-gray-700">
                 <div className="p-2 bg-status-caution-tint rounded-lg">
-                  <Globe className="h-4 w-4 text-secondary" />
+                  <Globe className="h-4 w-4 text-slate-400" />
                 </div>
                 <span className="font-medium">
                   {talent.remote_preference ? "Remote OK" : "On-site"}
