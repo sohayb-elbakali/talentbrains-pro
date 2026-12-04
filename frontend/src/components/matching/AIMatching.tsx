@@ -70,7 +70,7 @@ export default function AIMatching() {
   };
 
   const getMatchColor = (score: number) => {
-    if (score >= 90) return 'text-status-positive bg-status-positive-tint border-status-positive/25';
+    if (score >= 90) return 'text-white bg-blue-600 border-blue-600';
     if (score >= 80) return 'text-blue-700 bg-blue-100 border-blue-200';
     return 'text-slate-700 bg-slate-100 border-slate-200';
   };

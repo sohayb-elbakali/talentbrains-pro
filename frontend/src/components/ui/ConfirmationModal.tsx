@@ -1,6 +1,6 @@
-import { ReactNode } from "react";
+import { ReactNode, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Warning, Info, XCircle, CheckCircle, X } from "@phosphor-icons/react";
+import { Warning, Info, WarningCircle, CheckCircle, X } from "@phosphor-icons/react";
 
 interface ConfirmationModalProps {
   isOpen: boolean;
@@ -11,8 +11,31 @@ interface ConfirmationModalProps {
   confirmText?: string;
   cancelText?: string;
   confirmButtonClass?: string;
-  type?: 'info' | 'warning' | 'danger' | 'success';
+  type?: "info" | "warning" | "danger" | "success";
 }
+
+const TYPES = {
+  danger: {
+    icon: WarningCircle,
+    iconWrap: "bg-red-50 text-red-600",
+    button: "bg-red-600 hover:bg-red-700 focus-visible:ring-red-600",
+  },
+  warning: {
+    icon: Warning,
+    iconWrap: "bg-slate-100 text-slate-700",
+    button: "bg-slate-900 hover:bg-slate-800 focus-visible:ring-slate-900",
+  },
+  success: {
+    icon: CheckCircle,
+    iconWrap: "bg-emerald-50 text-emerald-600",
+    button: "bg-emerald-600 hover:bg-emerald-700 focus-visible:ring-emerald-600",
+  },
+  info: {
+    icon: Info,
+    iconWrap: "bg-blue-50 text-primary",
+    button: "bg-primary hover:bg-primary/90 focus-visible:ring-primary",
+  },
+};
 
 export default function ConfirmationModal({
   isOpen,
@@ -23,116 +46,91 @@ export default function ConfirmationModal({
   confirmText = "Confirm",
   cancelText = "Cancel",
   confirmButtonClass,
-  type = 'info',
+  type = "info",
 }: ConfirmationModalProps) {
-  // Get styling based on type
-  const getTypeConfig = () => {
-    switch (type) {
-      case 'danger':
-        return {
-          icon: XCircle,
-          iconBg: 'bg-status-critical-tint',
-          iconColor: 'text-status-critical',
-          buttonClass: confirmButtonClass || 'bg-status-critical hover:brightness-95',
-        };
-      case 'warning':
-        return {
-          icon: Warning,
-          iconBg: 'bg-status-caution-tint',
-          iconColor: 'text-status-caution',
-          buttonClass: confirmButtonClass || 'bg-status-caution hover:brightness-95',
-        };
-      case 'success':
-        return {
-          icon: CheckCircle,
-          iconBg: 'bg-status-positive-tint',
-          iconColor: 'text-status-positive',
-          buttonClass: confirmButtonClass || 'bg-status-positive hover:brightness-95',
-        };
-      default: // info
-        return {
-          icon: Info,
-          iconBg: 'bg-blue-100',
-          iconColor: 'text-primary',
-          buttonClass: confirmButtonClass || 'bg-primary hover:bg-blue-700',
-        };
-    }
-  };
-
-  const config = getTypeConfig();
+  const config = TYPES[type] ?? TYPES.info;
   const Icon = config.icon;
+  const cancelRef = useRef<HTMLButtonElement>(null);
+
+  // Escape closes; focus starts on Cancel so Enter never confirms by accident.
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    cancelRef.current?.focus();
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [isOpen, onClose]);
 
   return (
     <AnimatePresence>
       {isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          {/* Backdrop */}
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4">
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="absolute inset-0 bg-slate-900/50 backdrop-blur-sm"
+            transition={{ duration: 0.15 }}
+            className="absolute inset-0 bg-slate-900/40"
             onClick={onClose}
           />
 
-          {/* Modal */}
           <motion.div
-            initial={{ opacity: 0, scale: 0.95, y: 16 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: 16 }}
-            transition={{ duration: 0.2 }}
-            className="relative bg-white rounded-2xl shadow-sm max-w-md w-full border border-slate-200 overflow-hidden"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="confirm-title"
+            aria-describedby="confirm-message"
+            initial={{ opacity: 0, y: 8, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 8, scale: 0.98 }}
+            transition={{ duration: 0.15, ease: "easeOut" }}
+            className="relative w-full max-w-md bg-white rounded-xl border border-slate-200 shadow-xl"
           >
-            {/* Close button */}
             <button
               onClick={onClose}
-              className="absolute top-4 right-4 p-2 rounded-lg hover:bg-slate-50 transition-colors text-slate-500 hover:text-slate-700"
+              aria-label="Close"
+              className="absolute top-3 right-3 w-8 h-8 inline-flex items-center justify-center rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-colors"
             >
-              <X size={20} weight="regular" />
+              <X size={16} />
             </button>
 
-            {/* Content */}
-            <div className="p-8">
-              {/* Icon */}
-              <div className="flex justify-center mb-6">
-                <motion.div
-                  initial={{ scale: 0 }}
-                  animate={{ scale: 1 }}
-                  transition={{ delay: 0.1, type: "spring", stiffness: 200 }}
-                  className={`${config.iconBg} p-4 rounded-2xl`}
-                >
-                  <Icon size={32} weight="regular" className={config.iconColor} />
-                </motion.div>
+            <div className="p-6 flex gap-4">
+              <div className={`w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 ${config.iconWrap}`}>
+                <Icon size={20} weight="bold" />
               </div>
-
-              {/* Title */}
-              <h3 className="text-2xl font-bold text-slate-900 text-center mb-4">
-                {title}
-              </h3>
-
-              {/* Message */}
-              <div className="text-slate-600 text-center mb-8 leading-relaxed">
-                {message}
+              <div className="min-w-0 pr-6">
+                <h3 id="confirm-title" className="text-base font-semibold text-slate-900">
+                  {title}
+                </h3>
+                <div id="confirm-message" className="mt-1.5 text-sm text-slate-600 leading-relaxed">
+                  {message}
+                </div>
               </div>
+            </div>
 
-              {/* Buttons */}
-              <div className="flex gap-3">
-                <button
-                  onClick={onClose}
-                  className="flex-1 px-6 py-3 bg-white border border-slate-200 rounded-lg text-slate-700 font-medium hover:bg-slate-50 hover:border-slate-300 transition-colors"
-                >
-                  {cancelText}
-                </button>
-                <button
-                  onClick={() => {
-                    onConfirm();
-                    onClose();
-                  }}
-                  className={`flex-1 px-6 py-3 text-white rounded-lg font-medium transition-colors ${config.buttonClass}`}
-                >
-                  {confirmText}
-                </button>
-              </div>
+            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 px-6 py-4 bg-slate-50 border-t border-slate-200 rounded-b-xl">
+              <button
+                ref={cancelRef}
+                onClick={onClose}
+                className="h-10 px-4 rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-800 hover:bg-slate-50 transition-colors"
+              >
+                {cancelText}
+              </button>
+              <button
+                onClick={() => {
+                  onConfirm();
+                  onClose();
+                }}
+                className={`h-10 px-4 rounded-lg text-sm font-semibold text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${
+                  confirmButtonClass || config.button
+                }`}
+              >
+                {confirmText}
+              </button>
             </div>
           </motion.div>
         </div>

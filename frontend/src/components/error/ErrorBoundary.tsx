@@ -1,7 +1,6 @@
 import { motion } from 'framer-motion';
 import { AlertTriangle, Home, RefreshCw } from 'lucide-react';
 import { Component, ErrorInfo, ReactNode } from 'react';
-import { Link } from 'react-router-dom';
 
 interface Props {
   children: ReactNode;
@@ -65,16 +64,17 @@ class ErrorBoundary extends Component<Props, State> {
                 <span>Try Again</span>
               </button>
               
-              <Link
-                to="/"
+              {/* Plain <a>: this boundary renders above <Router>, where <Link> would throw */}
+              <a
+                href="/"
                 className="w-full flex items-center justify-center space-x-2 px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors"
               >
                 <Home className="h-4 w-4" />
                 <span>Go Home</span>
-              </Link>
+              </a>
             </div>
 
-            {process.env.NODE_ENV === 'development' && this.state.error && (
+            {import.meta.env.DEV && this.state.error && (
               <details className="mt-6 text-left">
                 <summary className="cursor-pointer text-sm text-gray-500 hover:text-gray-700">
                   Error Details (Development)

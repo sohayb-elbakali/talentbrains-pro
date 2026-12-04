@@ -2,13 +2,18 @@ import type { Config } from "tailwindcss";
 import colors from "tailwindcss/colors";
 
 /*
- * Three-color system: slate (neutral), blue (accent), red (danger).
+ * Four-color system:
+ *   slate   — neutral (text, borders, surfaces)
+ *   blue    — brand accent (primary actions, links, focus)
+ *   emerald — success (active, offers, accepted, salary, high match)
+ *   red     — danger (delete, errors, rejected)
  * Other Tailwind hues are folded into these so a stray class can never
- * reintroduce a fourth color. `gray` is aliased to `slate` so the app
+ * reintroduce a fifth color. `gray` is aliased to `slate` so the app
  * has one neutral scale instead of two slightly different ones.
  */
 const neutral = colors.slate;
 const accent = colors.blue;
+const success = colors.emerald;
 const danger = colors.red;
 
 export default {
@@ -45,9 +50,9 @@ export default {
         cyan: accent,
         violet: accent,
         purple: accent,
-        green: accent,
-        emerald: accent,
-        teal: accent,
+        green: success,
+        emerald: success,
+        teal: success,
         orange: neutral,
         amber: neutral,
         yellow: neutral,
@@ -110,9 +115,25 @@ export default {
         }
       },
       fontFamily: {
-        display: ['Geist', 'Segoe UI', 'system-ui', 'sans-serif'],
-        sans: ['Geist', 'Segoe UI', 'system-ui', 'sans-serif'],
+        display: ['Inter', 'Segoe UI', 'system-ui', 'sans-serif'],
+        sans: ['Inter', 'Segoe UI', 'system-ui', 'sans-serif'],
         mono: ['Geist Mono', 'ui-monospace', 'SF Mono', 'Menlo', 'monospace'],
+      },
+      /* Whole-pixel type scale. The root is 15px on desktop (see index.css),
+         which would make rem sizes fractional (text-sm = 13.125px) and
+         blurry on Windows ClearType. Pixel sizes keep text crisp while
+         spacing still scales with the root. */
+      fontSize: {
+        xs: ['12px', { lineHeight: '16px' }],
+        sm: ['14px', { lineHeight: '20px' }],
+        base: ['15px', { lineHeight: '24px' }],
+        lg: ['17px', { lineHeight: '26px' }],
+        xl: ['19px', { lineHeight: '28px' }],
+        '2xl': ['23px', { lineHeight: '30px' }],
+        '3xl': ['28px', { lineHeight: '36px' }],
+        '4xl': ['34px', { lineHeight: '40px' }],
+        '5xl': ['44px', { lineHeight: '1.1' }],
+        '6xl': ['56px', { lineHeight: '1.05' }],
       },
       letterSpacing: {
         tighter: '-0.028em',

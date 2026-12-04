@@ -111,7 +111,7 @@ export default function JobListings() {
   });
 
   const getMatchColor = (score: number) => {
-    if (score >= 90) return 'text-status-positive bg-status-positive-tint';
+    if (score >= 90) return 'text-white bg-blue-600';
     if (score >= 80) return 'text-blue-700 bg-blue-100';
     return 'text-slate-700 bg-slate-100';
   };

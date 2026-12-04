@@ -1,4 +1,3 @@
-import { motion } from 'framer-motion';
 import React from "react";
 import { Navigate } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
@@ -44,15 +43,10 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
     return <Navigate to={defaultDashboard} replace />;
   }
 
-  return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ duration: 0.2 }}
-    >
-      {children}
-    </motion.div>
-  );
+  // Render children directly. Wrapping every page in an element that
+  // starts at opacity 0 means that if the fade-in never runs (suspended
+  // child, frozen tab), the whole page stays invisible.
+  return <>{children}</>;
 };
 
 export default ProtectedRoute;

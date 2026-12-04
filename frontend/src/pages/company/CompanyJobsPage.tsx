@@ -23,9 +23,9 @@ interface Job {
   applications_count?: number;
 }
 
-// Status reads as a small dot + plain label. Only "active" carries the accent.
+// Status reads as a small dot + plain label. Only "active" carries color.
 const STATUS: Record<string, { label: string; dot: string }> = {
-  active: { label: 'Active', dot: 'bg-primary' },
+  active: { label: 'Active', dot: 'bg-status-positive' },
   paused: { label: 'Paused', dot: 'bg-slate-400' },
   draft: { label: 'Draft', dot: 'bg-slate-300' },
   closed: { label: 'Closed', dot: 'bg-slate-300' },
@@ -160,7 +160,7 @@ const CompanyJobsPage: React.FC = () => {
             </div>
             <div className="h-10 w-32 bg-slate-200 rounded-lg animate-pulse" />
           </div>
-          <div className="bg-white rounded-xl border border-slate-200 divide-y divide-slate-200">
+          <div className="bg-white rounded-xl border border-slate-300 divide-y divide-slate-200">
             {[1, 2, 3].map((i) => (
               <div key={i} className="px-6 py-5 flex items-center gap-6">
                 <div className="flex-1 space-y-2.5">
@@ -184,12 +184,12 @@ const CompanyJobsPage: React.FC = () => {
       <div className="min-h-[70vh] flex items-center justify-center bg-slate-50">
         <div className="text-center p-8 max-w-md">
           <div className="w-12 h-12 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4">
-            <WifiX size={24} className="text-slate-500" />
+            <WifiX size={24} className="text-slate-600" />
           </div>
           <h2 className="text-lg font-semibold text-slate-900 mb-1">
             {!isOnline ? "You're offline" : "Couldn't load your jobs"}
           </h2>
-          <p className="text-sm text-slate-500 mb-6">
+          <p className="text-sm text-slate-600 mb-6">
             {isNetworkError
               ? 'Check your internet connection and try again.'
               : (error as any)?.message || 'Something went wrong while fetching your jobs.'}
@@ -216,7 +216,7 @@ const CompanyJobsPage: React.FC = () => {
         <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-8">
           <div>
             <h1 className="text-2xl font-semibold text-slate-900">Job postings</h1>
-            <p className="text-sm text-slate-500 mt-1">
+            <p className="text-sm text-slate-600 mt-1">
               {jobs.length === 0
                 ? 'Manage your open roles and the people applying to them.'
                 : `${jobs.length} ${jobs.length === 1 ? 'posting' : 'postings'} · ${activeCount} active`}
@@ -232,12 +232,12 @@ const CompanyJobsPage: React.FC = () => {
         </div>
 
         {jobs.length === 0 ? (
-          <div className="bg-white rounded-xl border border-slate-200 px-6 py-16 text-center">
+          <div className="bg-white rounded-xl border border-slate-300 px-6 py-16 text-center">
             <div className="w-12 h-12 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4">
-              <Briefcase size={22} className="text-slate-500" />
+              <Briefcase size={22} className="text-slate-600" />
             </div>
             <h2 className="text-base font-semibold text-slate-900 mb-1">No job postings yet</h2>
-            <p className="text-sm text-slate-500 mb-6 max-w-sm mx-auto">
+            <p className="text-sm text-slate-600 mb-6 max-w-sm mx-auto">
               Post your first role and matching candidates will start showing up here.
             </p>
             <Link
@@ -249,7 +249,7 @@ const CompanyJobsPage: React.FC = () => {
             </Link>
           </div>
         ) : (
-          <ul className="bg-white rounded-xl border border-slate-200 divide-y divide-slate-200 overflow-hidden">
+          <ul className="bg-white rounded-xl border border-slate-300 divide-y divide-slate-200 overflow-hidden">
             {jobs.map((job: Job) => {
               const status = STATUS[job.status] ?? { label: job.status, dot: 'bg-slate-300' };
               const salary = formatSalary(job.salary_min, job.salary_max);
@@ -273,23 +273,23 @@ const CompanyJobsPage: React.FC = () => {
                         {status.label}
                       </span>
                     </div>
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-500">
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-600">
                       <span className="inline-flex items-center gap-1.5">
-                        <MapPin size={14} className="text-slate-400" />
+                        <MapPin size={14} className="text-slate-500" />
                         {job.location || 'Remote'}
                       </span>
                       <span className="inline-flex items-center gap-1.5 capitalize">
-                        <Briefcase size={14} className="text-slate-400" />
+                        <Briefcase size={14} className="text-slate-500" />
                         {job.employment_type?.replace('_', ' ') || 'Full-time'}
                       </span>
                       {salary && (
                         <span className="inline-flex items-center gap-1.5 tabular-nums">
-                          <CurrencyDollar size={14} className="text-slate-400" />
+                          <CurrencyDollar size={14} className="text-slate-500" />
                           {salary}
                         </span>
                       )}
                       <span className="inline-flex items-center gap-1.5">
-                        <Calendar size={14} className="text-slate-400" />
+                        <Calendar size={14} className="text-slate-500" />
                         Posted {formatDate(job.created_at)}
                       </span>
                     </div>
@@ -299,9 +299,9 @@ const CompanyJobsPage: React.FC = () => {
                   <div className="flex items-center gap-1 flex-shrink-0">
                     <button
                       onClick={() => navigate(`/company/applicants?job=${job.id}`)}
-                      className="inline-flex items-center gap-2 h-9 px-3 mr-2 rounded-lg border border-slate-200 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50 hover:border-slate-300 transition-colors"
+                      className="inline-flex items-center gap-2 h-9 px-3 mr-2 rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50 hover:border-slate-400 transition-colors"
                     >
-                      <Users size={16} className="text-slate-400" />
+                      <Users size={16} className="text-slate-500" />
                       <span className="tabular-nums">{job.applications_count || 0}</span>
                       <span>{job.applications_count === 1 ? 'applicant' : 'applicants'}</span>
                     </button>
@@ -309,7 +309,7 @@ const CompanyJobsPage: React.FC = () => {
                       onClick={() => navigate(`/company/jobs/${job.id}/edit`)}
                       aria-label={`Edit ${job.title}`}
                       title="Edit"
-                      className="inline-flex items-center justify-center w-9 h-9 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors"
+                      className="inline-flex items-center justify-center w-9 h-9 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors"
                     >
                       <PencilSimple size={18} />
                     </button>
@@ -318,7 +318,7 @@ const CompanyJobsPage: React.FC = () => {
                       disabled={isDeleting}
                       aria-label={`Delete ${job.title}`}
                       title="Delete"
-                      className="inline-flex items-center justify-center w-9 h-9 rounded-lg text-slate-500 hover:text-red-600 hover:bg-red-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="inline-flex items-center justify-center w-9 h-9 rounded-lg text-red-500 hover:text-red-600 hover:bg-red-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       <Trash size={18} />
                     </button>

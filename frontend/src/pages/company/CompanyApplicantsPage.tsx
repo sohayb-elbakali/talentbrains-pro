@@ -1,21 +1,20 @@
-import { motion } from 'framer-motion';
-import { Briefcase, Calendar, CheckCircle, Clock, Eye, Funnel, MapPin, MagnifyingGlass, User, XCircle, Star, TrendUp, ChartBar } from '@phosphor-icons/react';
-import { useEffect, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Briefcase, CaretRight, MapPin, Users, WarningCircle, X } from "@phosphor-icons/react";
+import { useMemo } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "../../hooks/useAuth";
 import { db } from "../../lib/supabase/index";
-import { CardSkeleton } from "../../components/ui/Skeleton";
 import { useFilterStore } from "../../stores/filterStore";
+import { SearchField, SortSelect } from "../../components/ui/FilterControls";
+import { timeAgo } from "../../lib/jobFormat";
+
+type Status = "pending" | "reviewed" | "interview" | "offer" | "accepted" | "rejected" | "withdrawn";
 
 interface Application {
   id: string;
-  status: "pending" | "reviewed" | "interview" | "offer" | "accepted" | "rejected" | "withdrawn";
+  status: Status;
   applied_at: string;
-  job: {
-    id: string;
-    title: string;
-  };
+  job: { id: string; title: string };
   talent: {
     id: string;
     profile_id: string;
@@ -24,383 +23,275 @@ interface Application {
     experience_level: string;
     location: string;
     availability_status: string;
-    profile: {
-      id: string;
-      email: string;
-      full_name: string;
-      avatar_url: string | null;
-    };
+    profile: { id: string; email: string; full_name: string; avatar_url: string | null };
   };
+}
+
+/** Hiring pipeline, left to right. Each stage is also a filter. */
+const STAGES: { key: string; label: string; statuses: Status[]; dot: string }[] = [
+  { key: "pending", label: "New", statuses: ["pending"], dot: "bg-slate-400" },
+  { key: "reviewed", label: "Reviewed", statuses: ["reviewed"], dot: "bg-blue-300" },
+  { key: "interview", label: "Interview", statuses: ["interview"], dot: "bg-blue-600" },
+  { key: "offer", label: "Offer / Hired", statuses: ["offer", "accepted"], dot: "bg-emerald-500" },
+  { key: "rejected", label: "Rejected", statuses: ["rejected"], dot: "bg-red-400" },
+];
+
+const STATUS_LABEL: Record<Status, { label: string; dot: string }> = {
+  pending: { label: "New", dot: "bg-slate-400" },
+  reviewed: { label: "Reviewed", dot: "bg-blue-300" },
+  interview: { label: "Interview", dot: "bg-blue-600" },
+  offer: { label: "Offer sent", dot: "bg-emerald-500" },
+  accepted: { label: "Hired", dot: "bg-emerald-500" },
+  rejected: { label: "Rejected", dot: "bg-red-400" },
+  withdrawn: { label: "Withdrawn", dot: "bg-slate-300" },
+};
+
+const initials = (name?: string) =>
+  (name || "?")
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase())
+    .join("");
+
+function Avatar({ name, url }: { name?: string; url?: string | null }) {
+  if (url) return <img src={url} alt="" className="w-10 h-10 rounded-full object-cover border border-slate-200 flex-shrink-0" />;
+  return (
+    <span className="w-10 h-10 rounded-full bg-blue-50 text-primary text-sm font-semibold flex items-center justify-center flex-shrink-0 border border-blue-100">
+      {initials(name)}
+    </span>
+  );
 }
 
 const CompanyApplicantsPage = () => {
   const { profile } = useAuth();
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
-  const [filteredApplications, setFilteredApplications] = useState<Application[]>([]);
-
-  // Use Zustand for filters
+  const [searchParams, setSearchParams] = useSearchParams();
   const { applicationFilters, setApplicationFilters, resetApplicationFilters } = useFilterStore();
-
   const jobId = searchParams.get("job");
 
-  // Use React Query for caching - data persists across tab switches
-  const { data: applications = [], isLoading, error } = useQuery({
-    queryKey: ['company-applicants', profile?.id, jobId],
+  const { data: applications = [], isLoading, error } = useQuery<Application[]>({
+    queryKey: ["company-applicants", profile?.id, jobId],
     queryFn: async () => {
       if (!profile?.id) return [];
-
       const { data: companyData, error: companyError } = await db.getCompany(profile.id);
       if (companyError || !companyData) {
         throw new Error("Company profile not found. Please complete your company profile first.");
       }
-
       const filters: any = { company_id: companyData.id };
       if (jobId) filters.job_id = jobId;
-
       const { data, error } = await db.getApplications(filters);
       if (error) throw error;
-
       return data || [];
     },
     enabled: !!profile?.id,
-    staleTime: 30 * 60 * 1000, // 30 minutes
-    gcTime: 2 * 60 * 60 * 1000, // 2 hours
+    staleTime: 30 * 60 * 1000,
+    gcTime: 2 * 60 * 60 * 1000,
     refetchOnWindowFocus: false,
     refetchOnMount: false,
   });
 
-  // Only show loading on initial load (no cached data)
-  const isInitialLoading = isLoading && applications.length === 0;
+  const selectedKey = applicationFilters.status.join(",");
+  const counts = useMemo(() => {
+    const c: Record<string, number> = {};
+    for (const s of STAGES) c[s.key] = applications.filter((a) => s.statuses.includes(a.status)).length;
+    return c;
+  }, [applications]);
 
-  // Filter applications based on Zustand filters
-  useEffect(() => {
-    let filtered = [...applications];
-
-    // Search filter
-    if (applicationFilters.search) {
-      const search = applicationFilters.search.toLowerCase();
-      filtered = filtered.filter(
-        (app) =>
-          app.talent?.profile?.full_name?.toLowerCase().includes(search) ||
-          app.talent?.title?.toLowerCase().includes(search) ||
-          app.job?.title?.toLowerCase().includes(search)
+  const visible = useMemo(() => {
+    const q = applicationFilters.search.trim().toLowerCase();
+    const list = applications.filter((app) => {
+      if (applicationFilters.status.length && !applicationFilters.status.includes(app.status)) return false;
+      if (!q) return true;
+      return (
+        app.talent?.profile?.full_name?.toLowerCase().includes(q) ||
+        app.talent?.title?.toLowerCase().includes(q) ||
+        app.job?.title?.toLowerCase().includes(q)
       );
-    }
-
-    // Status filter
-    if (applicationFilters.status.length > 0) {
-      filtered = filtered.filter((app) =>
-        applicationFilters.status.includes(app.status)
-      );
-    }
-
-    // Sort
-    filtered.sort((a, b) => {
-      switch (applicationFilters.sortBy) {
-        case 'recent':
-          return new Date(b.applied_at).getTime() - new Date(a.applied_at).getTime();
-        case 'oldest':
-          return new Date(a.applied_at).getTime() - new Date(b.applied_at).getTime();
-        case 'status':
-          return a.status.localeCompare(b.status);
-        default:
-          return 0;
-      }
     });
-
-    setFilteredApplications(filtered);
+    return list.sort((a, b) => {
+      if (applicationFilters.sortBy === "oldest") return +new Date(a.applied_at) - +new Date(b.applied_at);
+      if (applicationFilters.sortBy === "status") return a.status.localeCompare(b.status);
+      return +new Date(b.applied_at) - +new Date(a.applied_at);
+    });
   }, [applications, applicationFilters]);
 
-  const getStatusConfig = (status: Application["status"]) => {
-    const configs = {
-      pending: {
-        icon: Clock,
-        class: "bg-status-caution-tint text-status-caution border-status-caution/25",
-        label: "Pending Review",
-        bgClass: "bg-status-caution-tint border-status-caution/25"
-      },
-      reviewed: {
-        icon: Eye,
-        class: "bg-blue-100 text-blue-700 border-blue-200",
-        label: "Reviewed",
-        bgClass: "bg-blue-50 border-blue-200"
-      },
-      interview: {
-        icon: Star,
-        class: "bg-status-caution-tint text-status-caution border-status-caution/25",
-        label: "Interview Scheduled",
-        bgClass: "bg-status-caution-tint border-status-caution/25"
-      },
-      offer: {
-        icon: Star,
-        class: "bg-status-positive-tint text-status-positive border-status-positive/25",
-        label: "Offer Extended",
-        bgClass: "bg-status-positive-tint border-status-positive/25"
-      },
-      accepted: {
-        icon: CheckCircle,
-        class: "bg-status-positive-tint text-status-positive border-status-positive/25",
-        label: "Accepted",
-        bgClass: "bg-status-positive-tint border-status-positive/25"
-      },
-      rejected: {
-        icon: XCircle,
-        class: "bg-status-critical-tint text-status-critical border-status-critical/25",
-        label: "Rejected",
-        bgClass: "bg-status-critical-tint border-status-critical/25"
-      },
-      withdrawn: {
-        icon: XCircle,
-        class: "bg-slate-100 text-slate-700 border-slate-200",
-        label: "Withdrawn",
-        bgClass: "bg-slate-50 border-slate-200"
-      },
-    };
+  const jobTitle = jobId ? applications[0]?.job?.title : undefined;
+  const hasFilters = !!applicationFilters.search || applicationFilters.status.length > 0;
 
-    return configs[status] || configs.pending;
+  const clearJob = () => {
+    const next = new URLSearchParams(searchParams);
+    next.delete("job");
+    setSearchParams(next);
   };
 
-  const stats = [
-    { label: "Total Applications", value: applications.length, color: "bg-primary text-white", icon: ChartBar },
-    { label: "Pending Review", value: applications.filter(a => a.status === "pending").length, color: "bg-status-caution-tint text-status-caution border border-status-caution/25", icon: Clock },
-    { label: "Interviews", value: applications.filter(a => a.status === "interview").length, color: "bg-blue-100 text-blue-700 border border-blue-200", icon: Calendar },
-    { label: "Offers/Accepted", value: applications.filter(a => ["offer", "accepted"].includes(a.status)).length, color: "bg-status-positive-tint text-status-positive border border-status-positive/25", icon: CheckCircle },
-  ];
-
   return (
-    <div className="min-h-screen bg-white p-4 sm:p-6 lg:p-8">
-      <div className="max-w-7xl mx-auto">
-        <motion.div
-          initial={{ opacity: 0, y: -16 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="mb-8"
-        >
-          <h1 className="text-4xl font-bold text-slate-900 mb-3">
-            Applicant <span className="text-primary">Management</span>
-          </h1>
-          <p className="text-lg text-slate-600">Review and manage your job applications</p>
-        </motion.div>
-
-        <div className="mb-8">
-          <div className="relative">
-            <MagnifyingGlass weight="regular" size={20} className="absolute left-4 top-1/2 transform -translate-y-1/2 text-slate-400" />
-            <input
-              type="text"
-              placeholder="Search by name, job title, or skills..."
-              value={applicationFilters.search}
-              onChange={(e) => setApplicationFilters({ search: e.target.value })}
-              className="w-full pl-12 pr-4 py-4 bg-white border border-slate-200 rounded-2xl focus:border-primary focus:ring-2 focus:ring-primary transition-all outline-none text-slate-900 placeholder-slate-400"
-            />
+    <div className="min-h-screen bg-slate-50">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6">
+        {/* Header */}
+        <header className="flex flex-wrap items-end justify-between gap-3 mb-5">
+          <div>
+            <h1 className="text-2xl font-semibold text-slate-900">Applicants</h1>
+            <p className="text-sm text-slate-600 mt-1">
+              {applications.length === 1 ? "1 person has" : `${applications.length} people have`} applied
+              {jobId ? " to this job" : " to your jobs"}.
+            </p>
           </div>
-        </div>
-
-        {/* Quick Filter Tabs */}
-        <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 mb-8">
-          <div className="flex items-center gap-2 mb-4">
-            <Funnel size={20} weight="regular" className="text-slate-600" />
-            <h3 className="font-semibold text-slate-700">Quick Filters</h3>
-            {applicationFilters.status.length > 0 && (
+          {jobId && (
+            <div className="inline-flex items-center gap-2 h-9 pl-3 pr-1 rounded-lg border border-blue-200 bg-blue-50 text-sm text-slate-800">
+              <Briefcase size={16} className="text-primary" />
+              <span className="max-w-[16rem] truncate">
+                Job: <Link to={`/company/jobs/${jobId}`} className="font-medium hover:underline">{jobTitle || "Selected job"}</Link>
+              </span>
               <button
-                onClick={resetApplicationFilters}
-                className="ml-auto text-sm text-primary hover:text-blue-700 font-medium"
+                onClick={clearJob}
+                aria-label="Show applicants for all jobs"
+                title="Show all jobs"
+                className="w-7 h-7 flex items-center justify-center rounded-md text-slate-600 hover:bg-blue-100 hover:text-slate-900"
               >
-                Clear All
+                <X size={14} weight="bold" />
+              </button>
+            </div>
+          )}
+        </header>
+
+        {/* Pipeline: each stage is a filter */}
+        <nav aria-label="Filter by stage" className="grid grid-cols-3 sm:grid-cols-6 gap-2 mb-4">
+          {[{ key: "", label: "All", statuses: [] as Status[], dot: "bg-slate-900" }, ...STAGES].map((stage) => {
+            const active = selectedKey === stage.statuses.join(",");
+            const count = stage.key ? counts[stage.key] : applications.length;
+            return (
+              <button
+                key={stage.key || "all"}
+                onClick={() => setApplicationFilters({ status: stage.statuses })}
+                aria-pressed={active}
+                className={`text-left rounded-xl border px-3 py-2.5 transition-all ${
+                  active
+                    ? "border-primary bg-white ring-1 ring-primary shadow-sm"
+                    : "border-slate-300 bg-white hover:border-slate-400 hover:shadow-sm"
+                }`}
+              >
+                <span className="flex items-center gap-1.5 text-sm text-slate-600">
+                  <span className={`w-2 h-2 rounded-full ${stage.dot}`} />
+                  {stage.label}
+                </span>
+                <span className={`block mt-0.5 text-xl font-semibold tabular-nums ${active ? "text-primary" : "text-slate-900"}`}>
+                  {count}
+                </span>
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* List */}
+        <section className="bg-white rounded-xl border border-slate-300 shadow-sm">
+          <div className="flex flex-wrap items-center gap-2 p-3 border-b border-slate-200">
+            <SearchField
+              value={applicationFilters.search}
+              onChange={(v) => setApplicationFilters({ search: v })}
+              placeholder="Search by name, title or job"
+              className="flex-1 min-w-[14rem]"
+            />
+            <SortSelect
+              value={applicationFilters.sortBy}
+              onChange={(v) => setApplicationFilters({ sortBy: v })}
+              options={[
+                { value: "recent", label: "Newest first" },
+                { value: "oldest", label: "Oldest first" },
+                { value: "status", label: "By stage" },
+              ]}
+            />
+            {hasFilters && (
+              <button onClick={resetApplicationFilters} className="h-9 px-3 text-sm font-medium text-primary hover:underline">
+                Clear filters
               </button>
             )}
           </div>
 
-          <div className="flex flex-wrap gap-2">
-            {/* All */}
-            <button
-              onClick={() => setApplicationFilters({ status: [] })}
-              className={`px-4 py-2 rounded-lg font-medium transition-all ${applicationFilters.status.length === 0
-                ? 'bg-primary text-white'
-                : 'bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200'
-                }`}
-            >
-              All ({applications.length})
-            </button>
-
-            {/* Status Filters with Counts */}
-            {[
-              { value: 'pending', label: 'Pending', color: 'bg-status-caution', hoverColor: 'hover:bg-status-caution' },
-              { value: 'reviewed', label: 'Reviewed', color: 'bg-blue-500', hoverColor: 'hover:bg-blue-600' },
-              { value: 'interview', label: 'Interview', color: 'bg-status-caution', hoverColor: 'hover:bg-status-caution' },
-              { value: 'offer', label: 'Offer', color: 'bg-status-positive', hoverColor: 'hover:bg-status-positive' },
-              { value: 'accepted', label: 'Accepted', color: 'bg-status-positive', hoverColor: 'hover:brightness-95' },
-              { value: 'rejected', label: 'Rejected', color: 'bg-status-critical', hoverColor: 'hover:bg-status-critical' },
-            ].map((status) => {
-              const count = applications.filter(a => a.status === status.value).length;
-              const isActive = applicationFilters.status.includes(status.value as any);
-
-              return (
-                <button
-                  key={status.value}
-                  onClick={() => {
-                    const newStatuses = isActive
-                      ? applicationFilters.status.filter(s => s !== status.value)
-                      : [...applicationFilters.status, status.value as any];
-                    setApplicationFilters({ status: newStatuses });
-                  }}
-                  className={`px-4 py-2 rounded-lg font-medium transition-all ${isActive
-                    ? `${status.color} text-white ${status.hoverColor}`
-                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200'
-                    }`}
-                >
-                  {status.label} ({count})
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Sort Options */}
-          <div className="mt-4 pt-4 border-t border-slate-200">
-            <div className="flex items-center gap-2 mb-2">
-              <TrendUp size={16} weight="regular" className="text-slate-600" />
-              <span className="text-sm font-medium text-slate-700">Sort by:</span>
-            </div>
-            <div className="flex gap-2">
-              {[
-                { value: 'recent', label: 'Most Recent' },
-                { value: 'oldest', label: 'Oldest First' },
-                { value: 'status', label: 'Status' },
-              ].map((sort) => (
-                <button
-                  key={sort.value}
-                  onClick={() => setApplicationFilters({ sortBy: sort.value as any })}
-                  className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${applicationFilters.sortBy === sort.value
-                    ? 'bg-primary text-white'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200 border border-slate-200'
-                    }`}
-                >
-                  {sort.label}
-                </button>
+          {isLoading && applications.length === 0 ? (
+            <ul className="divide-y divide-slate-200">
+              {[1, 2, 3, 4].map((i) => (
+                <li key={i} className="flex items-center gap-3 px-4 py-4 animate-pulse">
+                  <span className="w-10 h-10 rounded-full bg-slate-200" />
+                  <span className="flex-1 space-y-2">
+                    <span className="block h-3 w-40 rounded bg-slate-200" />
+                    <span className="block h-3 w-24 rounded bg-slate-100" />
+                  </span>
+                </li>
               ))}
+            </ul>
+          ) : error ? (
+            <div className="px-6 py-12 text-center">
+              <WarningCircle size={32} className="text-red-500 mx-auto mb-2" />
+              <p className="text-sm text-slate-700">{(error as any)?.message || "Couldn't load applicants."}</p>
             </div>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-          {stats.map((stat, index) => {
-            const Icon = stat.icon;
-            return (
-              <motion.div
-                key={stat.label}
-                initial={{ opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: index * 0.05 }}
-                className={`bg-white rounded-2xl shadow-sm border border-slate-200 p-6 hover:shadow-md transition-all duration-200`}
-              >
-                <div className={`inline-flex p-3 rounded-xl ${stat.color} mb-4`}>
-                  <Icon size={24} weight="regular" />
-                </div>
-                <div className="text-3xl font-bold text-slate-900 mb-1">{stat.value}</div>
-                <div className="text-sm font-medium text-slate-600">{stat.label}</div>
-              </motion.div>
-            );
-          })}
-        </div>
-
-        {isInitialLoading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {[1, 2, 3, 4, 5, 6].map((i) => (
-              <CardSkeleton key={i} />
-            ))}
-          </div>
-        ) : error ? (
-          <div className="bg-white rounded-2xl shadow-sm border border-status-critical/25 p-12 text-center">
-            <XCircle size={64} weight="regular" className="text-status-critical mx-auto mb-4" />
-            <p className="text-status-critical text-lg">{(error as any)?.message || 'An error occurred'}</p>
-          </div>
-        ) : filteredApplications.length === 0 ? (
-          <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-12 text-center">
-            <User size={64} weight="regular" className="text-slate-300 mx-auto mb-4" />
-            <h3 className="text-xl font-bold text-slate-900 mb-2">No applicants found</h3>
-            <p className="text-slate-500 text-lg">
-              {applicationFilters.search || applicationFilters.status.length > 0
-                ? "Try adjusting your filters to see more results"
-                : "Applications will appear here once candidates apply to your jobs"}
-            </p>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {filteredApplications.map((app, index) => {
-              const statusConfig = getStatusConfig(app.status);
-              const StatusIcon = statusConfig.icon;
-
-              return (
-                <motion.div
-                  key={app.id}
-                  initial={{ opacity: 0, y: 16 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: index * 0.02 }}
-                  onClick={() => navigate(`/company/applicants/${app.id}`)}
-                  className="group relative bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden cursor-pointer hover:shadow-md hover:border-primary transition-all duration-200"
-                >
-                  {/* Status Badge */}
-                  <div className="absolute top-3 right-3 z-10 flex flex-col items-center gap-1">
-                    <div className={`px-3 py-1.5 ${statusConfig.class} rounded-lg border text-xs font-semibold flex items-center gap-1.5`}>
-                      <StatusIcon size={14} weight="regular" />
-                      {statusConfig.label}
-                    </div>
-                  </div>
-
-                  <div className="p-5">
-                    {/* Avatar & Name */}
-                    <div className="flex items-center gap-3 mb-4">
-                      <img
-                        src={app.talent?.profile?.avatar_url || `https://api.dicebear.com/6.x/initials/svg?seed=${app.talent?.profile?.full_name}`}
-                        alt={app.talent?.profile?.full_name}
-                        className="w-12 h-12 rounded-full object-cover border-2 border-slate-100"
-                      />
-                      <div className="flex-1 min-w-0">
-                        <h3 className="text-lg font-bold text-slate-900 truncate group-hover:text-primary transition-colors">
-                          {app.talent?.profile?.full_name}
-                        </h3>
-                        <p className="text-sm text-slate-600 truncate">{app.talent?.title}</p>
-                      </div>
-                    </div>
-
-                    {/* Details with Icons */}
-                    <div className="space-y-2 mb-4">
-                      <div className="flex items-center gap-2 text-sm text-slate-700">
-                        <div className="w-7 h-7 bg-slate-50 rounded-lg flex items-center justify-center flex-shrink-0 border border-slate-200">
-                          <Briefcase size={14} weight="regular" className="text-primary" />
-                        </div>
-                        <span className="truncate">{app.job.title}</span>
-                      </div>
-                      {app.talent?.location && (
-                        <div className="flex items-center gap-2 text-sm text-slate-700">
-                          <div className="w-7 h-7 bg-slate-50 rounded-lg flex items-center justify-center flex-shrink-0 border border-slate-200">
-                            <MapPin size={14} weight="regular" className="text-primary" />
-                          </div>
-                          <span className="truncate">{app.talent.location}</span>
-                        </div>
-                      )}
-                      <div className="flex items-center gap-2 text-xs text-slate-500">
-                        <Calendar size={14} weight="regular" />
-                        <span>Applied {new Date(app.applied_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span>
-                      </div>
-                    </div>
-
-                    {/* Action Button */}
+          ) : visible.length === 0 ? (
+            <div className="px-6 py-14 text-center">
+              <Users size={32} className="text-slate-400 mx-auto mb-2" />
+              <h3 className="text-base font-semibold text-slate-900">
+                {hasFilters ? "No applicants match these filters" : "No applicants yet"}
+              </h3>
+              <p className="text-sm text-slate-600 mt-1">
+                {hasFilters
+                  ? "Try another stage or clear the search."
+                  : "When talents apply to your jobs, they'll show up here."}
+              </p>
+            </div>
+          ) : (
+            <ul className="divide-y divide-slate-200">
+              {visible.map((app) => {
+                const st = STATUS_LABEL[app.status] ?? STATUS_LABEL.pending;
+                const name = app.talent?.profile?.full_name || "Unnamed talent";
+                return (
+                  <li key={app.id}>
                     <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        navigate(`/company/applicants/${app.id}`);
-                      }}
-                      className="w-full flex items-center justify-center gap-1.5 px-3 py-2 bg-primary text-white rounded-lg text-sm font-semibold hover:bg-blue-700 transition-colors"
+                      onClick={() => navigate(`/company/applicants/${app.id}`)}
+                      className="group w-full grid grid-cols-[auto_minmax(0,1fr)_auto] md:grid-cols-[auto_minmax(0,1.4fr)_minmax(0,1fr)_8rem_auto] items-center gap-x-4 gap-y-1 px-4 py-3.5 text-left hover:bg-slate-50 transition-colors"
                     >
-                      <Eye size={16} weight="regular" />
-                      View Profile
+                      <Avatar name={name} url={app.talent?.profile?.avatar_url} />
+
+                      <span className="min-w-0">
+                        <span className="block text-sm font-semibold text-slate-900 truncate group-hover:text-primary">
+                          {name}
+                        </span>
+                        <span className="block text-sm text-slate-600 truncate">
+                          {app.talent?.title || "No title"}
+                          {app.talent?.location && (
+                            <span className="text-slate-500">
+                              {" "}
+                              · <MapPin size={12} className="inline -mt-0.5" /> {app.talent.location}
+                            </span>
+                          )}
+                        </span>
+                      </span>
+
+                      <span className="hidden md:block min-w-0">
+                        <span className="block text-sm text-slate-800 truncate">{app.job?.title}</span>
+                        <span className="block text-sm text-slate-500">Applied {timeAgo(app.applied_at)}</span>
+                      </span>
+
+                      <span className="hidden md:flex items-center gap-2 text-sm text-slate-800">
+                        <span className={`w-2 h-2 rounded-full ${st.dot}`} />
+                        {st.label}
+                      </span>
+
+                      <span className="flex items-center gap-1 text-sm font-medium text-primary">
+                        <span className="md:hidden flex items-center gap-1.5 text-slate-700 font-normal mr-2">
+                          <span className={`w-2 h-2 rounded-full ${st.dot}`} />
+                          {st.label}
+                        </span>
+                        <span className="hidden sm:inline-flex items-center h-8 px-3 rounded-lg border border-blue-200 bg-blue-50">
+                          {app.status === "pending" ? "Review" : "Open"}
+                        </span>
+                        <CaretRight size={14} weight="bold" className="sm:hidden" />
+                      </span>
                     </button>
-                  </div>
-                </motion.div>
-              );
-            })}
-          </div>
-        )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
       </div>
     </div>
   );

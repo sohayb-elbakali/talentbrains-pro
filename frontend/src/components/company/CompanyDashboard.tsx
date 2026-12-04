@@ -13,6 +13,7 @@ const CompanyDashboard = () => {
   const { data: userData } = useUserData(user?.id);
   const { isOnline } = useNetworkStatus();
   const [companyId, setCompanyId] = useState<string | null>(null);
+  const [companyLookupFailed, setCompanyLookupFailed] = useState(false);
 
   const companyName = userData?.company?.name || 'Company';
 
@@ -21,9 +22,14 @@ const CompanyDashboard = () => {
     if (!profile?.id) return;
 
     const getCompanyId = async () => {
-      const { data: companyData } = await db.getCompany(profile.id);
-      if (companyData) {
+      try {
+        const { data: companyData, error } = await db.getCompany(profile.id);
+        if (error || !companyData) throw error || new Error("Company not found");
+        setCompanyLookupFailed(false);
         setCompanyId(companyData.id);
+      } catch (err) {
+        console.error("Failed to load company:", err);
+        setCompanyLookupFailed(true);
       }
     };
 
@@ -44,7 +50,7 @@ const CompanyDashboard = () => {
   const displayJobs = recentJobs?.slice(0, 6) || [];
 
   // Show skeleton ONLY on initial load (no cached data)
-  if (isInitialLoading || !companyId) {
+  if (!companyLookupFailed && (isInitialLoading || !companyId)) {
     return (
       <div className="min-h-screen bg-slate-50 pb-20">
         <div className="max-w-7xl mx-auto px-6 py-8">
@@ -55,9 +61,9 @@ const CompanyDashboard = () => {
   }
 
   // Show error state with retry option
-  if (dashboardError) {
+  if (dashboardError || companyLookupFailed) {
     const isNetworkError = !isOnline ||
-      (dashboardError as any)?.message?.includes('fetch');
+      (dashboardError as any)?.message?.includes('fetch') || (companyLookupFailed && !navigator.onLine);
 
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center p-8">

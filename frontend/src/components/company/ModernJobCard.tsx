@@ -32,7 +32,7 @@ export default function ModernJobCard({
     };
 
     const getStatusColor = (status: string) =>
-        status === "active" ? "bg-primary" : "bg-slate-300";
+        status === "active" ? "bg-status-positive" : "bg-slate-300";
 
     const getStatusLabel = (status: string) => {
         const labels: any = {
@@ -46,7 +46,7 @@ export default function ModernJobCard({
 
     return (
         <Link to={`/company/jobs/${job.id}`} className="block h-full group">
-            <div className="relative bg-white rounded-xl border border-slate-200 overflow-hidden h-full flex flex-col hover:border-slate-300 hover:shadow-sm transition-colors duration-150">
+            <div className="relative bg-white rounded-xl border border-slate-300 shadow-sm overflow-hidden h-full flex flex-col hover:border-slate-400 hover:shadow-md transition-[border-color,box-shadow] duration-150">
 
                 {/* Status */}
                 <div className="absolute top-4 right-4 inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 z-10">
@@ -59,7 +59,7 @@ export default function ModernJobCard({
                     <div className="flex items-start gap-3 mb-4 pr-16">
                         {showCompany && job.company_name && (
                             <div className="relative flex-shrink-0">
-                                <div className="w-11 h-11 rounded-lg border border-slate-200 overflow-hidden bg-slate-50">
+                                <div className="w-11 h-11 rounded-lg border border-slate-300 overflow-hidden bg-slate-50">
                                     <CompanyLogo
                                         avatarUrl={job.avatar_url}
                                         companyName={job.company_name}
@@ -73,8 +73,8 @@ export default function ModernJobCard({
                                 {job.title}
                             </h3>
                             {showCompany && job.company_name && (
-                                <p className="text-sm text-slate-500 flex items-center gap-1 truncate">
-                                    <Building className="h-3 w-3 text-slate-400 flex-shrink-0" />
+                                <p className="text-sm text-slate-600 flex items-center gap-1 truncate">
+                                    <Building className="h-3 w-3 text-slate-500 flex-shrink-0" />
                                     {job.company_name}
                                 </p>
                             )}
@@ -85,13 +85,13 @@ export default function ModernJobCard({
                     <div className="space-y-2 mb-4 flex-1">
                         {job.location && (
                             <div className="flex items-center gap-2 text-sm text-slate-600">
-                                <MapPin className="h-4 w-4 text-slate-400 flex-shrink-0" />
+                                <MapPin className="h-4 w-4 text-slate-500 flex-shrink-0" />
                                 <span className="truncate">{job.location}</span>
                             </div>
                         )}
                         {job.employment_type && (
                             <div className="flex items-center gap-2 text-sm text-slate-600">
-                                <Briefcase className="h-4 w-4 text-slate-400 flex-shrink-0" />
+                                <Briefcase className="h-4 w-4 text-slate-500 flex-shrink-0" />
                                 <span className="capitalize">
                                     {job.employment_type.replace("_", " ")}
                                 </span>
@@ -99,7 +99,7 @@ export default function ModernJobCard({
                         )}
                         {formatSalary() && (
                             <div className="flex items-center gap-2 text-sm font-medium text-slate-900 tabular-nums">
-                                <DollarSign className="h-4 w-4 text-slate-400 flex-shrink-0" />
+                                <DollarSign className="h-4 w-4 text-slate-500 flex-shrink-0" />
                                 <span>{formatSalary()}</span>
                             </div>
                         )}
@@ -118,7 +118,7 @@ export default function ModernJobCard({
                                     </span>
                                 ))}
                                 {job.required_skills.length > 3 && (
-                                    <span className="inline-flex items-center px-2 py-0.5 text-slate-500 text-xs font-medium">
+                                    <span className="inline-flex items-center px-2 py-0.5 text-slate-600 text-xs font-medium">
                                         +{job.required_skills.length - 3}
                                     </span>
                                 )}
@@ -129,7 +129,7 @@ export default function ModernJobCard({
                     {/* Footer */}
                     <div className="mt-auto">
                         {showStats ? (
-                            <div className="flex items-center justify-between text-xs text-slate-500 mb-3">
+                            <div className="flex items-center justify-between text-xs text-slate-600 mb-3">
                                 <div className="flex items-center gap-3">
                                     <div className="flex items-center gap-1">
                                         <Eye className="h-3.5 w-3.5" />
@@ -149,7 +149,7 @@ export default function ModernJobCard({
                             </div>
                         ) : (
                             job.created_at && (
-                                <div className="flex items-center gap-1 text-xs text-slate-500 mb-3">
+                                <div className="flex items-center gap-1 text-xs text-slate-600 mb-3">
                                     <Calendar className="h-3.5 w-3.5" />
                                     <span>Posted {new Date(job.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span>
                                 </div>
@@ -157,7 +157,7 @@ export default function ModernJobCard({
                         )}
 
                         {/* View Button */}
-                        <span className="flex items-center justify-center w-full h-9 rounded-lg border border-slate-200 text-sm font-medium text-slate-700 group-hover:bg-slate-50 transition-colors">
+                        <span className="flex items-center justify-center w-full h-9 rounded-lg border border-slate-300 text-sm font-medium text-slate-700 group-hover:bg-slate-50 transition-colors">
                             View details
                         </span>
                     </div>

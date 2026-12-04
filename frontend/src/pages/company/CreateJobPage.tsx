@@ -1,12 +1,11 @@
-import { motion } from 'framer-motion';
 import React from 'react';
+import BackButton from "../../components/ui/BackButton";
 import { notify } from "../../utils/notify";
 import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import JobForm from '../../components/company/JobForm';
 import { useAuth } from "../../hooks/useAuth";
 import { db } from "../../lib/supabase/index";
-import { Briefcase } from 'lucide-react';
 
 const CreateJobPage: React.FC = () => {
   const { user, profile } = useAuth();
@@ -91,35 +90,16 @@ const CreateJobPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 py-8">
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="mb-8"
-        >
-          <div className="flex items-center gap-4 mb-4">
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 ring-1 ring-primary/15">
-              <Briefcase className="h-5 w-5 text-primary" strokeWidth={2.1} />
-            </div>
-            <div>
-              <h1 className="display text-[30px] font-bold leading-none tracking-tighter text-slate-900">
-                Create a job posting
-              </h1>
-              <p className="mt-2 text-[14px] text-slate-500">
-                Fill out the details below to find your next great hire.
-              </p>
-            </div>
-          </div>
-        </motion.div>
-
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1 }}
-        >
-          <JobForm onSubmit={handleSubmit} />
-        </motion.div>
+    <div className="min-h-screen bg-slate-50">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-6">
+        <BackButton fallback="/company/jobs" label="All jobs" />
+        <header className="mt-6 mb-8">
+          <h1 className="text-2xl font-semibold text-slate-900">Post a job</h1>
+          <p className="text-sm text-slate-600 mt-1">
+            It goes live as soon as you publish. You can edit or pause it any time.
+          </p>
+        </header>
+        <JobForm onSubmit={handleSubmit} />
       </div>
     </div>
   );

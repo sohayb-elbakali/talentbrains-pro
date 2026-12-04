@@ -1,4 +1,8 @@
-import { createClient } from "@supabase/supabase-js";
+import {
+  createClient,
+  navigatorLock,
+  NavigatorLockAcquireTimeoutError,
+} from "@supabase/supabase-js";
 import { env } from "../../config/env";
 import type { Database } from "../../types/database";
 
@@ -61,6 +65,52 @@ if (!supabaseUrl || !supabaseAnonKey) {
   throw new Error("Missing Supabase environment variables");
 }
 
+/**
+ * Auth lock with a ceiling.
+ *
+ * supabase-js serialises auth work behind a Web Lock shared by every tab
+ * on this origin, and by default waits for it forever (timeout -1). If any
+ * tab stops releasing it — a frozen background tab, a deadlocked callback —
+ * every new tab hangs on its first getSession() and the app never renders.
+ * Here we wait at most LOCK_TIMEOUT_MS, then run the operation unlocked.
+ * The worst case of that fallback is two tabs refreshing a token at once,
+ * which Supabase tolerates (refresh-token reuse interval).
+ */
+const LOCK_TIMEOUT_MS = 5000;
+
+const authLock = async <R>(
+  name: string,
+  acquireTimeout: number,
+  fn: () => Promise<R>
+): Promise<R> => {
+  // acquireTimeout >= 0 means "give up if busy" (e.g. the background
+  // refresh tick uses 0). supabase-js expects the timeout error there and
+  // skips that run, so leave those calls untouched.
+  if (acquireTimeout >= 0) {
+    return navigatorLock(name, acquireTimeout, fn);
+  }
+
+  // acquireTimeout -1 means "wait forever": cap it.
+  let acquired = false;
+  try {
+    return await navigatorLock(name, LOCK_TIMEOUT_MS, () => {
+      acquired = true;
+      return fn();
+    });
+  } catch (error) {
+    const timedOut =
+      !acquired &&
+      (error instanceof NavigatorLockAcquireTimeoutError ||
+        (error as any)?.isAcquireTimeout ||
+        (error as any)?.name === "AbortError");
+    if (timedOut) {
+      console.warn(`[auth] "${name}" busy for ${LOCK_TIMEOUT_MS}ms, continuing without it`);
+      return await fn();
+    }
+    throw error;
+  }
+};
+
 const globalForSupabase = globalThis as unknown as {
   supabase: any;
   supabaseInitialized: boolean;
@@ -79,6 +129,7 @@ if (!globalForSupabase.supabase || !globalForSupabase.supabaseInitialized) {
         detectSessionInUrl: true,
         debug: false,
         storageKey: 'sb-mucwmuqcxqngimiueszx-auth-token',
+        lock: authLock,
       },
       global: {
         headers: {

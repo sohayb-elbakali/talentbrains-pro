@@ -143,13 +143,20 @@ export const useAuth = () => {
       // and 'SIGNED_IN' or 'SIGNED_OUT' events when auth state changes.
       const {
         data: { subscription },
-      } = auth.onAuthStateChange(async (event, session) => {
+      } = auth.onAuthStateChange((event, session) => {
         console.log(
           "Auth state change:",
           event,
           session ? "session exists" : "no session"
         );
 
+        // IMPORTANT: this callback runs while supabase-js holds its auth
+        // lock. Awaiting any Supabase call here (getProfile, getUser,
+        // signOut...) waits on that same lock -> deadlock, and the app
+        // hangs on "Loading" in this tab and every other tab. Defer the
+        // work to the next tick so the lock is released first.
+        // https://supabase.com/docs/reference/javascript/auth-onauthstatechange
+        setTimeout(async () => {
         try {
           if (event === "INITIAL_SESSION" || event === "SIGNED_IN") {
             if (session?.user) {
@@ -201,6 +208,7 @@ export const useAuth = () => {
           // Once the initial auth state is determined, stop loading.
           setLoading(false);
         }
+        }, 0);
       });
 
       authListenerUnsubscribe = () => {

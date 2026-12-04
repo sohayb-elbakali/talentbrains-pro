@@ -36,7 +36,7 @@
     --secondary-foreground: 222 47% 11%;
 
     --muted: 210 40% 98%;                 /* slate-50 */
-    --muted-foreground: 215 16% 47%;      /* slate-500 */
+    --muted-foreground: 215 19% 35%;      /* slate-600: secondary text must stay readable */
 
     --accent: 210 40% 96%;
     --accent-foreground: 222 47% 11%;
@@ -51,15 +51,15 @@
     --radius: 0.5rem;
 
     /* One typeface. Hierarchy comes from size and weight. */
-    --font-display: "Geist", "Segoe UI", system-ui, sans-serif;
-    --font-sans: "Geist", "Segoe UI", system-ui, sans-serif;
+    --font-display: "Inter", "Segoe UI", system-ui, sans-serif;
+    --font-sans: "Inter", "Segoe UI", system-ui, sans-serif;
     --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
 
-    /* Status scale, collapsed onto the three colors */
+    /* Status scale: blue info, emerald success, red critical */
     --status-info: 221 83% 53%;
     --status-info-tint: 214 100% 97%;      /* blue-50 */
-    --status-positive: 221 83% 53%;
-    --status-positive-tint: 214 100% 97%;
+    --status-positive: 161 94% 30%;        /* emerald-600 */
+    --status-positive-tint: 152 81% 96%;   /* emerald-50 */
     --status-caution: 222 47% 11%;
     --status-caution-tint: 210 40% 96%;
     --status-critical: 0 72% 51%;
@@ -110,8 +110,8 @@
 
     --status-info: 217 91% 60%;
     --status-info-tint: 217 50% 16%;
-    --status-positive: 217 91% 60%;
-    --status-positive-tint: 217 50% 16%;
+    --status-positive: 158 64% 52%;        /* emerald-400 */
+    --status-positive-tint: 160 50% 14%;
     --status-caution: 210 40% 98%;
     --status-caution-tint: 217 33% 17%;
     --status-critical: 0 84% 60%;
@@ -137,10 +137,21 @@
     @apply border-border;
   }
 
+  /* Base size. Everything is in rem, so this scales the whole UI.
+     16px reads oversized on laptop screens for a dense dashboard;
+     15px on desktop gives a ~94% "zoom". Phones keep 16px so inputs
+     don't trigger iOS auto-zoom. Tweak the 15px to adjust. */
   html {
+    font-size: 16px;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
+  }
+
+  @media (min-width: 1024px) {
+    html {
+      font-size: 15px;
+    }
   }
 
   body {
@@ -191,7 +202,7 @@
   }
 
   .btn-success {
-    @apply bg-primary text-primary-foreground hover:bg-primary/90;
+    @apply bg-emerald-600 text-white hover:bg-emerald-700;
   }
 
   .btn-danger {

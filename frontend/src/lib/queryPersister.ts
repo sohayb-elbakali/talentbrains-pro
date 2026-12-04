@@ -35,8 +35,9 @@ export const persistOptions = {
             return query.state.status === 'success' && query.state.data !== undefined;
         },
     },
-    // Empty buster means cache is never invalidated by version changes
-    buster: '',
+    // A new build discards the old cache, so data shaped for a previous
+    // version of the code can never be fed into the new components.
+    buster: __BUILD_ID__,
 };
 
 /**

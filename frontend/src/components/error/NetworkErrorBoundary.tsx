@@ -97,7 +97,7 @@ export default class NetworkErrorBoundary extends Component<Props, State> {
               </p>
 
               {/* Error details (only in development) */}
-              {process.env.NODE_ENV === 'development' && this.state.error && (
+              {import.meta.env.DEV && this.state.error && (
                 <div className="mb-6 p-4 bg-gray-50 rounded-lg border border-gray-200">
                   <p className="text-xs font-mono text-gray-700 break-all">
                     {this.state.error.message}
