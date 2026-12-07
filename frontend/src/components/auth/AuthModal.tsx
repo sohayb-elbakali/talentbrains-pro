@@ -57,7 +57,7 @@ function passwordStrength(pw: string) {
   if (/\d/.test(pw)) s++;
   if (/[^A-Za-z0-9]/.test(pw)) s++;
   const labels = ["Too short", "Weak", "Okay", "Good", "Strong"];
-  const colors = ["bg-red-400", "bg-red-400", "bg-slate-400", "bg-blue-500", "bg-emerald-500"];
+  const colors = ["bg-brick-600", "bg-brick-600", "bg-ink-400", "bg-blue-600", "bg-pine-600"];
   const score = pw.length < 6 ? 0 : Math.max(1, s);
   return { score, label: labels[score], color: colors[score] };
 }
@@ -243,7 +243,7 @@ export default function AuthModal({ isOpen, onClose, defaultMode = "signin", def
 
   return createPortal(
     <div
-      className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-[9999] p-4"
+      className="fixed inset-0 bg-ink-950/55 backdrop-blur-[3px] flex items-center justify-center z-[9999] p-4"
       onMouseDown={(e) => e.target === e.currentTarget && !isSubmitting && onClose()}
     >
       <motion.div
@@ -253,22 +253,28 @@ export default function AuthModal({ isOpen, onClose, defaultMode = "signin", def
         initial={{ opacity: 0, scale: 0.96, y: 8 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         transition={{ duration: 0.2 }}
-        className="w-full max-w-4xl max-h-[92vh] bg-white rounded-2xl shadow-2xl overflow-hidden relative grid grid-cols-1 md:grid-cols-[0.9fr_1fr]"
+        className="w-full max-w-4xl max-h-[92vh] bg-white rounded-xl border border-line elev-3 overflow-hidden relative grid grid-cols-1 md:grid-cols-[0.9fr_1fr]"
       >
-        {/* Left: brand panel */}
-        <div className="relative isolate hidden md:flex flex-col justify-between overflow-hidden bg-gradient-to-br from-blue-600 via-blue-700 to-slate-900 p-9 text-white">
+        {/* Left: brand panel. Same language as the landing CTA: flat ink,
+            one blue light from the top, a faint grid. No blobs, no gradient fill. */}
+        <div className="relative isolate hidden md:flex flex-col justify-between overflow-hidden bg-ink-950 bg-[radial-gradient(70%_55%_at_30%_0%,rgb(37_99_235/0.38),transparent_75%)] p-9 text-white">
           <div
-            className="absolute inset-0 -z-10 opacity-25 [mask-image:radial-gradient(ellipse_at_top_left,black,transparent_70%)]"
-            style={{ backgroundImage: "radial-gradient(rgb(255 255 255 / 0.5) 1px, transparent 1px)", backgroundSize: "18px 18px" }}
+            className="absolute inset-0 -z-10 opacity-60 [mask-image:radial-gradient(ellipse_at_top_left,black_20%,transparent_70%)]"
+            style={{
+              backgroundImage:
+                "linear-gradient(to right, rgb(255 255 255 / 0.05) 1px, transparent 1px), linear-gradient(to bottom, rgb(255 255 255 / 0.05) 1px, transparent 1px)",
+              backgroundSize: "40px 40px",
+            }}
             aria-hidden
           />
-          <div className="absolute -bottom-24 -right-16 w-72 h-72 rounded-full bg-emerald-400/30 blur-3xl -z-10" aria-hidden />
 
           <div className="flex items-center gap-2">
-            <span className="w-9 h-9 rounded-lg bg-white/15 border border-white/20 flex items-center justify-center">
+            <span className="w-9 h-9 rounded-lg bg-blue-600 flex items-center justify-center">
               <Brain size={20} />
             </span>
-            <span className="text-lg font-semibold">TalentBrains</span>
+            <span className="text-lg font-semibold">
+              Talent<span className="text-blue-300">Brains</span>
+            </span>
           </div>
 
           <AnimatePresence mode="wait">
@@ -279,12 +285,12 @@ export default function AuthModal({ isOpen, onClose, defaultMode = "signin", def
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.25 }}
             >
-              <h2 className="text-3xl font-bold leading-tight tracking-tight">{copy.title}</h2>
-              <p className="mt-3 text-blue-100 leading-relaxed">{copy.text}</p>
-              <ul className="mt-6 space-y-3">
+              <h2 className="text-3xl font-semibold leading-tight tracking-tight text-white">{copy.title}</h2>
+              <p className="mt-3 text-[#EDEBE6]/75 leading-relaxed">{copy.text}</p>
+              <ul className="mt-6 space-y-3 text-[#EDEBE6]">
                 {copy.points.map((p) => (
                   <li key={p} className="flex items-center gap-2.5 text-sm">
-                    <CheckCircle size={18} weight="fill" className="text-emerald-300 flex-shrink-0" />
+                    <CheckCircle size={18} weight="fill" className="text-pine-300 flex-shrink-0" />
                     {p}
                   </li>
                 ))}
@@ -293,11 +299,13 @@ export default function AuthModal({ isOpen, onClose, defaultMode = "signin", def
           </AnimatePresence>
 
           {/* Mini match preview */}
-          <div className="rounded-xl bg-white/10 border border-white/15 backdrop-blur p-4 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-white text-blue-700 font-bold text-sm flex items-center justify-center">92%</div>
+          <div className="rounded-lg bg-white/[0.04] border border-white/10 p-4 flex items-center gap-3">
+            <div className="w-11 h-11 rounded-full border-[3px] border-pine-300 text-white font-semibold text-sm tabular-nums flex items-center justify-center">
+              92
+            </div>
             <div className="min-w-0">
-              <p className="text-sm font-semibold">Strong match</p>
-              <p className="text-xs text-blue-100 truncate">React · TypeScript · 5 yrs experience</p>
+              <p className="text-sm font-semibold text-white">Strong match</p>
+              <p className="text-xs text-ink-400 truncate">React · TypeScript · 5 yrs experience</p>
             </div>
           </div>
         </div>
@@ -310,7 +318,7 @@ export default function AuthModal({ isOpen, onClose, defaultMode = "signin", def
                 initial={{ height: 0, opacity: 0 }}
                 animate={{ height: "auto", opacity: 1 }}
                 exit={{ height: 0, opacity: 0 }}
-                className="bg-slate-800 text-white px-4 py-2.5 flex items-center justify-center gap-2 text-sm font-medium"
+                className="bg-ink-900 text-white px-4 py-2.5 flex items-center justify-center gap-2 text-sm font-medium"
               >
                 <WifiX size={18} weight="bold" /> No internet connection
               </motion.div>
@@ -319,7 +327,7 @@ export default function AuthModal({ isOpen, onClose, defaultMode = "signin", def
 
           <button
             onClick={onClose}
-            className="absolute top-4 right-4 z-10 w-9 h-9 flex items-center justify-center rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100"
+            className="absolute top-4 right-4 z-10 w-9 h-9 flex items-center justify-center rounded-lg text-ink-500 hover:text-ink-900 hover:bg-sunken"
             aria-label="Close"
           >
             <X size={20} />
@@ -329,12 +337,12 @@ export default function AuthModal({ isOpen, onClose, defaultMode = "signin", def
             {isSubmitting && retryCount > 0 ? (
               <div className="py-8">
                 <AuthFormLoadingSkeleton />
-                <p className="text-center text-sm text-slate-500 mt-4">Retrying… (attempt {retryCount + 1})</p>
+                <p className="text-center text-sm text-ink-500 mt-4">Retrying… (attempt {retryCount + 1})</p>
               </div>
             ) : (
               <>
                 {/* Mode switch */}
-                <div role="tablist" className="inline-flex p-1 rounded-xl bg-slate-100 border border-slate-200 mb-6">
+                <div role="tablist" className="inline-flex p-1 rounded-lg bg-sunken mb-7">
                   {(["signin", "signup"] as const).map((m) => (
                     <button
                       key={m}
@@ -344,20 +352,20 @@ export default function AuthModal({ isOpen, onClose, defaultMode = "signin", def
                       disabled={isSubmitting}
                       onClick={() => switchMode(m)}
                       className={cn(
-                        "relative h-9 px-4 rounded-lg text-sm font-semibold transition-colors",
-                        mode === m ? "text-slate-900" : "text-slate-600 hover:text-slate-900"
+                        "relative h-9 px-4 rounded-md text-sm font-semibold transition-colors",
+                        mode === m ? "text-ink-900" : "text-ink-500 hover:text-ink-900"
                       )}
                     >
-                      {mode === m && <motion.span layoutId="auth-tab" className="absolute inset-0 rounded-lg bg-white shadow-sm border border-slate-200" />}
+                      {mode === m && <motion.span layoutId="auth-tab" className="absolute inset-0 rounded-md bg-white elev-1" />}
                       <span className="relative">{m === "signin" ? "Sign in" : "Create account"}</span>
                     </button>
                   ))}
                 </div>
 
-                <h1 id="auth-title" className="text-2xl font-bold tracking-tight text-slate-900">
+                <h1 id="auth-title" className="text-2xl font-semibold tracking-tight text-ink-900">
                   {mode === "signin" ? "Sign in to your account" : "Create your account"}
                 </h1>
-                <p className="text-slate-600 mt-1 mb-6">
+                <p className="text-ink-500 mt-1 mb-6">
                   {mode === "signin" ? "Good to see you again." : "It's quick. You'll finish your profile right after."}
                 </p>
 
@@ -367,12 +375,12 @@ export default function AuthModal({ isOpen, onClose, defaultMode = "signin", def
                       initial={{ opacity: 0, height: 0 }}
                       animate={{ opacity: 1, height: "auto" }}
                       exit={{ opacity: 0, height: 0 }}
-                      className="mb-4 p-3 bg-red-50 border border-red-200 rounded-xl flex items-start gap-3"
+                      className="mb-4 p-3 bg-brick-50 rounded-lg flex items-start gap-3"
                     >
-                      <WifiX size={20} className="text-red-600 flex-shrink-0 mt-0.5" weight="bold" />
+                      <WifiX size={20} className="text-brick-600 flex-shrink-0 mt-0.5" weight="bold" />
                       <div className="flex-1">
-                        <p className="text-sm text-red-700 font-medium">{submissionError}</p>
-                        <button type="button" onClick={() => setSubmissionError(null)} className="text-sm text-red-700 mt-1 hover:underline">
+                        <p className="text-sm text-brick-600 font-medium">{submissionError}</p>
+                        <button type="button" onClick={() => setSubmissionError(null)} className="text-sm text-brick-600 mt-1 hover:underline">
                           Dismiss
                         </button>
                       </div>
@@ -383,7 +391,7 @@ export default function AuthModal({ isOpen, onClose, defaultMode = "signin", def
                 <form onSubmit={handleSubmit} className="space-y-4" noValidate>
                   {mode === "signup" && (
                     <div>
-                      <p className="text-sm font-medium text-slate-700 mb-2">I want to</p>
+                      <p className="text-sm font-medium text-ink-700 mb-2">I want to</p>
                       <div role="radiogroup" className="grid grid-cols-2 gap-3">
                         {(
                           [
@@ -400,13 +408,13 @@ export default function AuthModal({ isOpen, onClose, defaultMode = "signin", def
                               aria-checked={on}
                               onClick={() => setUserType(o.v)}
                               className={cn(
-                                "relative text-left rounded-xl border p-3.5 transition-all",
-                                on ? "border-blue-600 bg-blue-50 ring-1 ring-blue-600" : "border-slate-300 hover:border-slate-400 bg-white"
+                                "relative text-left rounded-lg border p-3.5 transition-colors",
+                                on ? "border-blue-600 bg-blue-50/60 ring-1 ring-blue-600" : "border-line-strong hover:border-ink-400 bg-white"
                               )}
                             >
-                              <o.icon size={22} weight={on ? "fill" : "regular"} className={on ? "text-blue-600" : "text-slate-500"} />
-                              <span className="block mt-2 text-sm font-semibold text-slate-900">{o.title}</span>
-                              <span className="block text-sm text-slate-600">{o.text}</span>
+                              <o.icon size={22} weight={on ? "fill" : "regular"} className={on ? "text-blue-600" : "text-ink-400"} />
+                              <span className="block mt-2 text-sm font-semibold text-ink-900">{o.title}</span>
+                              <span className="block text-sm text-ink-500">{o.text}</span>
                               {on && <CheckCircle size={18} weight="fill" className="absolute top-3 right-3 text-blue-600" />}
                             </button>
                           );
@@ -424,7 +432,7 @@ export default function AuthModal({ isOpen, onClose, defaultMode = "signin", def
                         placeholder="Jane Doe"
                         autoComplete="name"
                         error={errors.fullName}
-                        leftIcon={<User size={18} className="text-slate-400" />}
+                        leftIcon={<User size={18} className="text-ink-400" />}
                         disabled={isSubmitting}
                       />
                       {userType === "company" && (
@@ -435,7 +443,7 @@ export default function AuthModal({ isOpen, onClose, defaultMode = "signin", def
                           placeholder="Acme Inc."
                           autoComplete="organization"
                           error={errors.companyName}
-                          leftIcon={<Buildings size={18} className="text-slate-400" />}
+                          leftIcon={<Buildings size={18} className="text-ink-400" />}
                           disabled={isSubmitting}
                         />
                       )}
@@ -450,7 +458,7 @@ export default function AuthModal({ isOpen, onClose, defaultMode = "signin", def
                     placeholder="you@example.com"
                     autoComplete="email"
                     error={errors.email}
-                    leftIcon={<Envelope size={18} className="text-slate-400" />}
+                    leftIcon={<Envelope size={18} className="text-ink-400" />}
                     disabled={isSubmitting}
                   />
 
@@ -463,7 +471,7 @@ export default function AuthModal({ isOpen, onClose, defaultMode = "signin", def
                       placeholder={mode === "signup" ? "At least 6 characters" : "Your password"}
                       autoComplete={mode === "signup" ? "new-password" : "current-password"}
                       error={errors.password}
-                      leftIcon={<Lock size={18} className="text-slate-400" />}
+                      leftIcon={<Lock size={18} className="text-ink-400" />}
                       rightIcon={showPassword ? <EyeSlash size={18} /> : <Eye size={18} />}
                       onRightIconClick={() => setShowPassword(!showPassword)}
                       disabled={isSubmitting}
@@ -472,10 +480,10 @@ export default function AuthModal({ isOpen, onClose, defaultMode = "signin", def
                       <div className="mt-2 flex items-center gap-3">
                         <div className="flex-1 grid grid-cols-4 gap-1">
                           {[1, 2, 3, 4].map((i) => (
-                            <span key={i} className={cn("h-1.5 rounded-full transition-colors", i <= strength.score ? strength.color : "bg-slate-200")} />
+                            <span key={i} className={cn("h-1.5 rounded-full transition-colors", i <= strength.score ? strength.color : "bg-sunken")} />
                           ))}
                         </div>
-                        <span className="text-sm text-slate-600 w-16 text-right">{strength.label}</span>
+                        <span className="text-sm text-ink-500 w-16 text-right">{strength.label}</span>
                       </div>
                     )}
                   </div>
@@ -489,7 +497,7 @@ export default function AuthModal({ isOpen, onClose, defaultMode = "signin", def
                       placeholder="Type it again"
                       autoComplete="new-password"
                       error={errors.confirmPassword}
-                      leftIcon={<Lock size={18} className="text-slate-400" />}
+                      leftIcon={<Lock size={18} className="text-ink-400" />}
                       rightIcon={showConfirmPassword ? <EyeSlash size={18} /> : <Eye size={18} />}
                       onRightIconClick={() => setShowConfirmPassword(!showConfirmPassword)}
                       disabled={isSubmitting}
@@ -515,7 +523,7 @@ export default function AuthModal({ isOpen, onClose, defaultMode = "signin", def
                     </Button>
                   </div>
 
-                  <p className="text-center text-sm text-slate-600 pt-2">
+                  <p className="text-center text-sm text-ink-500 pt-2">
                     {mode === "signin" ? "New to TalentBrains? " : "Already have an account? "}
                     <button
                       type="button"

@@ -13,7 +13,7 @@ export default function LandingPage() {
   const openAuth: OpenAuth = (mode, role = "talent") => setAuth({ open: true, mode, role });
 
   return (
-    <div className="relative min-h-screen bg-white overflow-x-hidden">
+    <div className="relative min-h-screen bg-paper overflow-x-hidden">
       <Hero onOpenAuth={openAuth} />
       <Features onOpenAuth={openAuth} />
       <AuthModal

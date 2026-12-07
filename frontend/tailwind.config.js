@@ -58,6 +58,14 @@ export default {
         yellow: neutral,
         rose: danger,
         pink: danger,
+        /* Color System v2 ("Ink & Pine"), see docs/design/DESIGN.md.
+           Used by the landing page; the app still uses the scales above. */
+        paper: '#FAF9F6',
+        sunken: '#F2F0EB',
+        line: { DEFAULT: '#E6E3DC', strong: '#D2CEC5' },
+        ink: { 400: '#8F8A82', 500: '#6E6A63', 700: '#46433E', 900: '#1A1917', 950: '#121110' },
+        pine: { 50: '#EAF1EC', 300: '#7FBF9F', 600: '#24614A', 700: '#1D4D3B' },
+        brick: { 50: '#FBECEA', 600: '#B3261E' },
         primary: {
           DEFAULT: 'hsl(var(--primary))',
           foreground: 'hsl(var(--primary-foreground))',

@@ -5,10 +5,12 @@ import {
   CaretRight,
   ChartBar,
   Buildings,
-  MagnifyingGlass,
   Plus,
+  Sparkle,
+  UsersThree,
   WifiX,
 } from "@phosphor-icons/react";
+import { motion } from "framer-motion";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth, useUserData } from "../../hooks/useAuth";
@@ -20,13 +22,139 @@ import { DashboardSkeleton } from "../ui/Skeleton";
 
 const card = "bg-white rounded-xl border border-slate-300 shadow-sm";
 
+/* Soft, light palette: mid-tones only, so the chart reads calmly on white.
+   Same hue family as the rest of the app (slate / blue / emerald / red). */
 const PIPELINE = [
-  { key: "pending", label: "New", statuses: ["pending"], bar: "bg-slate-400" },
-  { key: "reviewed", label: "Reviewed", statuses: ["reviewed"], bar: "bg-blue-300" },
-  { key: "interview", label: "Interview", statuses: ["interview"], bar: "bg-blue-600" },
-  { key: "offer", label: "Offer / Hired", statuses: ["offer", "accepted"], bar: "bg-emerald-500" },
-  { key: "rejected", label: "Rejected", statuses: ["rejected"], bar: "bg-red-400" },
+  { key: "pending", label: "New", statuses: ["pending"], color: "#CBD5E1" },
+  { key: "reviewed", label: "Reviewed", statuses: ["reviewed"], color: "#93C5FD" },
+  { key: "interview", label: "Interview", statuses: ["interview"], color: "#3B82F6" },
+  { key: "offer", label: "Offer / Hired", statuses: ["offer", "accepted"], color: "#34D399" },
+  { key: "rejected", label: "Rejected", statuses: ["rejected"], color: "#FCA5A5" },
 ];
+
+const EASE = [0.16, 1, 0.3, 1] as const;
+
+/* Donut + interactive legend. Hovering a stage lights its arc and shows
+   its count in the middle; the other arcs fade back. */
+function PipelineChart({ parts, total }: { parts: { key: string; label: string; n: number; color: string }[]; total: number }) {
+  const [active, setActive] = useState<string | null>(null);
+  const r = 60;
+  const sw = 10;
+  const c = 2 * Math.PI * r;
+  const shown = parts.filter((p) => p.n > 0);
+  const gap = shown.length > 1 ? sw + 4 : 0; // room for the rounded caps
+  const focus = parts.find((p) => p.key === active);
+  let offset = 0;
+
+  return (
+    <div className="flex flex-col sm:flex-row items-center gap-8 min-w-0">
+      <div className="relative w-48 h-48 flex-shrink-0">
+        <svg viewBox="0 0 150 150" className="w-48 h-48 -rotate-90">
+          <circle cx="75" cy="75" r={r} fill="none" strokeWidth={sw} stroke="#F1F5F9" />
+          {shown.map((p, i) => {
+            const len = (p.n / total) * c;
+            const dash = Math.max(len - gap, 0.01);
+            const seg = (
+              <motion.circle
+                key={p.key}
+                cx="75"
+                cy="75"
+                r={r}
+                fill="none"
+                strokeWidth={sw}
+                strokeLinecap="round"
+                stroke={p.color}
+                strokeDashoffset={-(offset + gap / 2)}
+                initial={{ strokeDasharray: `0 ${c}` }}
+                animate={{ strokeDasharray: `${dash} ${c}`, opacity: active && active !== p.key ? 0.25 : 1 }}
+                transition={{ strokeDasharray: { duration: 0.9, delay: 0.1 + i * 0.08, ease: EASE }, opacity: { duration: 0.2 } }}
+              />
+            );
+            offset += len;
+            return seg;
+          })}
+        </svg>
+        <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+          <span className="text-[34px] leading-none font-semibold text-slate-900 tabular-nums">{focus ? focus.n : total}</span>
+          <span className="mt-1.5 text-xs font-medium text-slate-500">
+            {focus ? focus.label : total === 1 ? "applicant" : "applicants"}
+          </span>
+        </div>
+      </div>
+
+      <ul className="w-full sm:w-56 space-y-0.5" onMouseLeave={() => setActive(null)}>
+        {parts.map((p) => {
+          const pct = Math.round((p.n / total) * 100);
+          return (
+            <li key={p.key}>
+              <Link
+                to={`/company/applicants?status=${p.key}`}
+                onMouseEnter={() => setActive(p.key)}
+                onFocus={() => setActive(p.key)}
+                onBlur={() => setActive(null)}
+                className={`flex items-center gap-3 h-9 px-2.5 rounded-lg transition-colors ${
+                  active === p.key ? "bg-slate-50" : "hover:bg-slate-50"
+                }`}
+              >
+                <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: p.color }} />
+                <span className="flex-1 text-sm text-slate-600">{p.label}</span>
+                <span className="text-sm font-semibold text-slate-900 tabular-nums">{p.n}</span>
+                <span className="w-9 text-right text-xs text-slate-400 tabular-nums">{pct}%</span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+/* Concentric progress rings: how far applicants get through the funnel. */
+function ConversionRings({ rings }: { rings: { label: string; hint: string; value: number; color: string }[] }) {
+  const sw = 9;
+  const radii = [58, 45, 32];
+  return (
+    <div className="flex flex-col sm:flex-row lg:flex-col xl:flex-row items-center gap-6">
+      <svg viewBox="0 0 136 136" className="w-36 h-36 -rotate-90 flex-shrink-0">
+        {rings.map((g, i) => {
+          const r = radii[i];
+          const c = 2 * Math.PI * r;
+          return (
+            <g key={g.label}>
+              <circle cx="68" cy="68" r={r} fill="none" strokeWidth={sw} stroke={g.color} strokeOpacity={0.16} />
+              <motion.circle
+                cx="68"
+                cy="68"
+                r={r}
+                fill="none"
+                strokeWidth={sw}
+                strokeLinecap="round"
+                stroke={g.color}
+                strokeDasharray={c}
+                initial={{ strokeDashoffset: c }}
+                animate={{ strokeDashoffset: c * (1 - Math.max(g.value, g.value > 0 ? 2 : 0) / 100) }}
+                transition={{ duration: 1.1, delay: 0.2 + i * 0.12, ease: EASE }}
+              />
+            </g>
+          );
+        })}
+      </svg>
+      <ul className="space-y-3 w-full sm:w-auto">
+        {rings.map((g) => (
+          <li key={g.label} className="flex items-start gap-2.5">
+            <span className="mt-1.5 w-2 h-2 rounded-full flex-shrink-0" style={{ background: g.color }} />
+            <div className="min-w-0">
+              <p className="text-sm text-slate-600">
+                {g.label} <span className="ml-1 font-semibold text-slate-900 tabular-nums">{g.value}%</span>
+              </p>
+              <p className="text-xs text-slate-400">{g.hint}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
 
 function greeting() {
   const h = new Date().getHours();
@@ -81,6 +209,7 @@ const CompanyDashboard = () => {
   const [companyLookupFailed, setCompanyLookupFailed] = useState(false);
 
   const companyName = userData?.company?.name || "Your company";
+  const firstName = profile?.full_name?.trim().split(" ")[0] || "there";
 
   useEffect(() => {
     if (!profile?.id) return;
@@ -178,16 +307,31 @@ const CompanyDashboard = () => {
               </div>
             )}
             <div className="min-w-0">
-              <p className="text-sm text-slate-600">{greeting()}</p>
-              <h1 className="text-2xl font-semibold text-slate-900 truncate">{companyName}</h1>
+              <h1 className="text-2xl font-semibold text-slate-900 truncate">
+                {greeting()}, {firstName}
+              </h1>
+              <p className="text-sm text-slate-600 truncate">
+                Your space at <span className="font-semibold text-slate-900">{companyName}</span>
+              </p>
             </div>
           </div>
-          <Link
-            to="/company/jobs/create"
-            className="inline-flex items-center justify-center gap-2 h-10 px-4 rounded-lg bg-primary text-white text-sm font-semibold hover:bg-primary/90 self-start sm:self-auto"
-          >
-            <Plus size={16} weight="bold" /> Post a job
-          </Link>
+          <div className="flex flex-col sm:flex-row gap-2 self-stretch sm:self-auto">
+            <Link
+              to="/company/matches"
+              className="group inline-flex items-center justify-center gap-2 h-10 pl-3 pr-4 rounded-lg bg-primary text-white text-sm font-semibold shadow-[inset_0_1px_0_rgb(255_255_255/0.18),0_6px_16px_-6px_rgb(37_99_235/0.6)] hover:bg-primary/90 transition-colors"
+            >
+              <span className="w-6 h-6 rounded-md bg-white/15 flex items-center justify-center">
+                <Sparkle size={14} weight="fill" className="group-hover:rotate-45 transition-transform duration-300" />
+              </span>
+              Find matching talents
+            </Link>
+            <Link
+              to="/company/jobs/create"
+              className="inline-flex items-center justify-center gap-2 h-10 px-4 rounded-lg bg-white text-slate-900 text-sm font-semibold border border-slate-300 hover:border-slate-400 hover:bg-slate-50"
+            >
+              <Plus size={16} weight="bold" /> Post a job
+            </Link>
+          </div>
         </header>
 
         {/* Stats */}
@@ -213,6 +357,49 @@ const CompanyDashboard = () => {
             </Link>
           </div>
         ) : (
+          <>
+          {/* Hiring pipeline: donut + legend + conversion gauges */}
+          <Panel title="Hiring pipeline" action={{ to: "/company/analytics", label: "Analytics" }}>
+            {total === 0 ? (
+              <p className="px-5 py-10 text-sm text-slate-600 text-center">No applications yet. Your pipeline chart will appear here.</p>
+            ) : (
+              <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] divide-y lg:divide-y-0 lg:divide-x divide-slate-100">
+                <div className="p-6">
+                  <p className="text-xs font-medium uppercase tracking-wide text-slate-400 mb-5">Where applicants are</p>
+                  <PipelineChart
+                    parts={PIPELINE.map((s) => ({ key: s.key, label: s.label, n: count(s.statuses), color: s.color }))}
+                    total={total}
+                  />
+                </div>
+                <div className="p-6">
+                  <p className="text-xs font-medium uppercase tracking-wide text-slate-400 mb-5">How far they get</p>
+                  <ConversionRings
+                    rings={[
+                      {
+                        label: "Reviewed",
+                        hint: "Applicants you've looked at",
+                        value: Math.round(((total - newCount) / total) * 100),
+                        color: "#93C5FD",
+                      },
+                      {
+                        label: "Interviewing",
+                        hint: "At interview or beyond",
+                        value: Math.round((count(["interview", "offer", "accepted"]) / total) * 100),
+                        color: "#3B82F6",
+                      },
+                      {
+                        label: "Offers",
+                        hint: "Offered or hired",
+                        value: Math.round((count(["offer", "accepted"]) / total) * 100),
+                        color: "#34D399",
+                      },
+                    ]}
+                  />
+                </div>
+              </div>
+            )}
+          </Panel>
+
           <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] gap-6 items-start">
             <div className="space-y-6 min-w-0">
               {/* To review */}
@@ -286,32 +473,30 @@ const CompanyDashboard = () => {
 
             {/* Sidebar */}
             <aside className="space-y-6">
-              <Panel title="Hiring pipeline" action={{ to: "/company/analytics", label: "Analytics" }}>
-                <div className="p-5 space-y-3">
-                  {PIPELINE.map((s) => {
-                    const n = count(s.statuses);
-                    const pct = total ? Math.round((n / total) * 100) : 0;
-                    return (
-                      <Link key={s.key} to={`/company/applicants?status=${s.key}`} className="block group">
-                        <div className="flex items-center justify-between text-sm mb-1">
-                          <span className="text-slate-700 group-hover:text-slate-900">{s.label}</span>
-                          <span className="font-semibold text-slate-900 tabular-nums">{n}</span>
-                        </div>
-                        <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
-                          <div className={`h-full rounded-full ${s.bar}`} style={{ width: `${pct}%` }} />
-                        </div>
-                      </Link>
-                    );
-                  })}
-                  {total === 0 && <p className="text-sm text-slate-500 pt-1">No applications yet.</p>}
+              {/* Matching call-to-action: the feature companies come for */}
+              <Link
+                to="/company/matches"
+                className="relative block overflow-hidden rounded-xl bg-blue-600 bg-[radial-gradient(80%_70%_at_100%_0%,rgb(255_255_255/0.16),transparent_70%)] text-white p-5 hover:bg-blue-700 transition-colors group"
+              >
+                <div className="relative w-12 h-12">
+                  <div className="w-12 h-12 rounded-xl bg-white/15 flex items-center justify-center">
+                    <UsersThree size={24} weight="duotone" />
+                  </div>
+                  <span className="absolute -top-1.5 -right-1.5 w-6 h-6 rounded-full bg-white text-blue-600 flex items-center justify-center shadow-sm">
+                    <Sparkle size={13} weight="fill" className="group-hover:rotate-45 transition-transform duration-300" />
+                  </span>
                 </div>
-              </Panel>
+                <p className="mt-4 text-base font-semibold">Find matching talents</p>
+                <p className="mt-1 text-sm text-blue-100">See talents ranked by how well they fit your open jobs.</p>
+                <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold">
+                  Show matches <ArrowRight size={14} className="group-hover:translate-x-0.5 transition-transform" />
+                </span>
+              </Link>
 
               <section className={card}>
                 <h2 className="px-5 py-4 border-b border-slate-200 text-base font-semibold text-slate-900">Shortcuts</h2>
                 <ul className="p-2">
                   {[
-                    { to: "/company/matches", label: "Find matching talents", icon: MagnifyingGlass },
                     { to: "/company/analytics", label: "See analytics", icon: ChartBar },
                     { to: "/company-profile", label: "Company profile", icon: Buildings },
                   ].map((l) => (
@@ -327,6 +512,7 @@ const CompanyDashboard = () => {
               </section>
             </aside>
           </div>
+          </>
         )}
       </div>
     </div>
